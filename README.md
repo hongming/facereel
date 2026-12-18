@@ -12,65 +12,110 @@ FaceReel 是一个**完全本地运行**的离线工具：你提供 1–10 张**
 
 ---
 
-## 0. Quickstart（普通用户版）
+## 0. 一步一步照着做（Mac 非技术用户版）
 
-> 照着这一节从头做一遍就能运行。下面以 **macOS** 为例（本项目在 Apple Silicon Mac 上开发验证），所有命令都在**项目根目录**执行。只有「安装依赖 + 下载模型 + 首次百度授权」需要联网；真正的人脸检索全部在本机完成，参考照片、素材和人脸向量不会上传到任何云端识别服务。
+> 这一节只做四件事：**① 安装 → ② 确认装好 → ③ 配置百度网盘（可选）→ ④ 运行检索**。每一步都写了「做什么」和「看到什么算成功」。
+>
+> 下面所有命令都在「终端」里执行：复制整行命令 → 在终端按 `Command + V` 粘贴 → 按回车。
+> 只有安装依赖、首次下载模型和首次百度授权需要联网；真正的人脸检索都在本机完成，照片和视频不会上传到云端。
 
-### 0.1 安装必备环境与 InsightFace 模块（只需一次）
+### ① 安装命令（只做一次）
 
-1. 打开「终端」（Terminal）。
-2. 安装 Homebrew（如果已经装过，跳过这步）：
+**1. 打开终端，进入项目文件夹**
 
-   ```bash
-   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-   ```
+按 `Command + 空格`，输入 `终端`（或 `Terminal`），按回车打开终端。然后粘贴并回车：
 
-3. 安装 `uv`（Python 环境管理器）和 FFmpeg（视频解码与片段导出需要）：
+```bash
+cd /Users/stellartalk/Documents/ChatGPT/facereel
+```
 
-   ```bash
-   brew install uv ffmpeg
-   ```
+成功标志：光标前面出现 `facereel`，没有 `No such file or directory` 报错。如果你的项目放在别的文件夹，把上面的路径换成你的实际路径。以后每次新开终端，都要先执行这一行。
 
-4. 进入项目目录，安装全部 Python 依赖（包含 InsightFace 2.2 和所有必备模块）：
+**2. 安装 Homebrew（Mac 的软件安装器；已经装过可跳过）**
 
-   ```bash
-   cd /Users/stellartalk/Documents/ChatGPT/facereel
-   uv sync
-   ```
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
 
-   - 不需要单独安装 Python：`uv` 会自动按项目要求使用 Python 3.12，并把 `.venv` 建在项目里。
-   - `uv sync` 会按 `uv.lock` 安装固定版本：**InsightFace 2.2**（官方 `FaceAnalysis`）、**onnxruntime**、**opencv-python**、**numpy**、**pillow / pillow-heif**（含 iPhone HEIC 支持）、**pyyaml**、**rich**、**psutil**、**requests**、**pytest**。不需要再手动 `pip install insightface`，也不要在命令末尾附加多余的包名。
-   - 如果出现代理/网络错误，先关闭代理软件，或在当前终端执行：
-     `unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY`，然后重试 `uv sync`。
+安装过程中会要求输入电脑开机密码（输入时屏幕上不显示任何字符，这是正常的），按提示按回车。安装结束时如果终端提示了 `Next steps`，把提示里的命令复制执行一次，或者关掉终端重新打开。
 
-5. 首次下载官方模型并做环境自检：
+**3. 安装 uv 和 FFmpeg**
 
-   ```bash
-   uv run python main.py doctor
-   ```
+```bash
+brew install uv ffmpeg
+```
 
-   - 第一次运行会自动从 InsightFace 官方 GitHub Release 下载 `buffalo_l` 模型包（约 288.6 MB）到 `models/insightface/models/buffalo_l/`，并校验官方 SHA-256；下载中断时重新运行 `doctor` 会续传。
-   - 自检会检查依赖、FFmpeg、推理后端（默认 `CPUExecutionProvider`，只用本机 CPU）、模型加载和空白图推理冒烟；全部通过即可开始使用。之后检索可**完全离线**运行，不再访问网络。
-   - 说明：模型包只需下载一次；InsightFace 预训练模型仅限非商业研究用途（见顶部许可说明）。
+- `uv` 用来管理 Python 和项目依赖；
+- `FFmpeg` 用来解码视频和导出命中片段。
+- 看到命令执行完毕、没有红色 `Error` 即可继续。
 
-### 0.2 百度网盘开放平台应用创建与登录授权（只搜百度网盘时需要）
+**4. 安装本项目的 Python 模块（包含 InsightFace 2.2 和所有必备模块）**
 
-如果只检索本机目录（`data/images`、`data/videos`），可以跳过这一节。
+```bash
+uv sync
+```
 
-**A. 在百度网盘开放平台创建应用**
+这一步会自动安装固定版本的：**InsightFace 2.2**、onnxruntime、opencv-python、numpy、pillow / pillow-heif、pyyaml、rich、psutil、requests、pytest。不需要单独 `pip install` 任何东西，也不要在命令后面加别的包名。等到重新出现可以输入命令的光标（没有红色 `Error`）就完成了。
 
-1. 用浏览器打开百度网盘开放平台：<https://pan.baidu.com/union/>，用你的百度账号登录，并按页面提示完成开发者认证。
-2. 进入控制台创建应用（应用名称可填 `FaceReel`）。本工具需要的 OAuth 权限为 `basic,netdisk`（账号基础信息 + 网盘文件读取）；按控制台指引勾选/申请对应能力，提交后等待审核通过。
-3. 审核通过后，在应用详情/凭证页找到以下 4 个值：
+**5. 首次下载官方模型并自检**
+
+```bash
+uv run python main.py doctor
+```
+
+第一次运行会下载 InsightFace 官方 `buffalo_l` 模型（约 289 MB），通常等 1–5 分钟。看到下面这一行就是成功：
+
+```text
+✓ 环境检查通过，可以开始检索。
+```
+
+模型只需要下载一次，之后可以完全离线使用。如果中途卡住或断网，重新运行同一条 `doctor` 命令会继续下载。
+
+### ② 如何确信环境已经装好
+
+在终端里（项目文件夹下）执行这两条检查命令：
+
+```bash
+# 检查 1：所有 Python 必备模块是否都能正常导入（不联网、不下载）
+uv run python -c "import insightface, onnxruntime, cv2, numpy, PIL, pillow_heif, yaml, rich, psutil, requests; print('✅ 核心模块已安装')"
+
+# 检查 2：FFmpeg、模型、推理后端和空白图推理
+uv run python main.py doctor
+```
+
+**看到下面的结果才算装好：**
+
+| 检查项 | 成功标志 |
+|---|---|
+| 检查 1（模块导入） | 终端显示 `✅ 核心模块已安装` |
+| 检查 2（`doctor`） | 末尾显示 `✓ 环境检查通过，可以开始检索。`；同时能看到 `实际加载: InsightFace buffalo_l`、`实际 provider: CPUExecutionProvider`、`特征 512 维` |
+
+只要 `doctor` 最后显示「环境检查通过」，就说明 FFmpeg、InsightFace 模块和模型都已就绪，可以开始使用。如果不通过，请看第 ⑥ 部分常见问题。
+
+### ③ 百度网盘开放平台配置与登录授权（只搜百度网盘时需要）
+
+**如果只搜电脑本地的图片/视频，可以跳过这一整步**，直接看 ④。要搜百度网盘，按下面 A → B → C 做一次即可。
+
+**A. 创建应用，拿到 4 个凭证**
+
+1. 用浏览器打开百度网盘开放平台：<https://pan.baidu.com/union/>，登录你的百度账号，按页面提示完成开发者认证。
+2. 在控制台创建应用（名称可以填 `FaceReel`）。本工具需要 OAuth 权限 `basic,netdisk`（账号基础信息 + 网盘文件读取），按页面指引勾选/申请并提交审核，等待审核通过。
+3. 审核通过后，在应用详情 / 凭证页找到并复制这 4 个值：
    - `AppID`
    - `AppKey`
    - `SecretKey`
    - `SignKey`
-4. 关于授权回调地址：本项目默认使用 `oob`——授权完成后百度页面会直接显示授权码，**不需要自己搭建回调服务器**。如果你的应用在开放平台登记了自定义回调地址（必须是可访问的 HTTPS 地址，不能是本地 IP 或 localhost），请记下它，授权时要用同一个地址（见下文 `--redirect-uri`）。
+4. 回调地址：本项目默认用 `oob`——授权完成后百度页面会直接显示授权码，**不需要自己搭服务器**。只有你在开放平台登记了自定义 HTTPS 回调地址时，才需要在授权时用 `--redirect-uri 'https://...'` 填同一个地址（不能是 localhost 或本地 IP）。
 
-**B. 把凭证保存为环境变量（只保存在本机，不要写进 config.yaml 或代码仓库）**
+**B. 把 4 个凭证保存到电脑（只保存在本机）**
 
-在终端执行 `nano ~/.zshenv`，在文件末尾追加下面 4 行（把引号里的内容换成你的真实值）：
+在终端执行：
+
+```bash
+touch ~/.zshenv && open -e ~/.zshenv
+```
+
+会打开一个「文本编辑」窗口。把下面 4 行粘贴到文件**最末尾**，并把引号里的内容换成你自己的真实值：
 
 ```bash
 export BAIDU_PAN_APP_ID='你的AppID'
@@ -79,144 +124,140 @@ export BAIDU_PAN_SECRET_KEY='你的SecretKey'
 export BAIDU_PAN_SIGN_KEY='你的SignKey'
 ```
 
-保存并退出（nano 中按 `Ctrl+O` 回车保存，`Ctrl+X` 退出），然后执行：
+按 `Command + S` 保存，关闭这个文本编辑窗口。回到终端执行：
 
 ```bash
 chmod 600 ~/.zshenv
 source ~/.zshenv
 ```
 
-- 以后新开的终端会自动读取这 4 个环境变量。如果已经开着的终端提示「缺少百度网盘开放平台凭证环境变量」，执行 `source ~/.zshenv` 或重开终端即可。
-- **安全提醒**：不要把密钥贴到聊天、截图、README 或 Git 中。若怀疑泄露，请到开放平台重置密钥并更新 `~/.zshenv`。
-
-**C. 首次登录授权（OAuth，一次性）**
+再执行下面这条命令确认凭证已经读到（它只显示成功/失败，不会把密钥显示出来）：
 
 ```bash
-cd /Users/stellartalk/Documents/ChatGPT/facereel
+test -n "$BAIDU_PAN_APP_ID" && test -n "$BAIDU_PAN_APP_KEY" && test -n "$BAIDU_PAN_SECRET_KEY" && echo "✅ 百度凭证已加载" || echo "❌ 凭证没读到，请检查 ~/.zshenv"
+```
+
+看到 `✅ 百度凭证已加载` 即为成功。
+
+- 引号必须是英文单引号 `'`；如果文本编辑自动替换成了中文引号 `‘ ’`，请改回英文引号后保存，再执行一次 `source ~/.zshenv`。
+- **安全提醒**：这 4 个值不要发到聊天、截图或代码仓库里。如果怀疑泄露，请在开放平台重置密钥并更新 `~/.zshenv`。
+
+**C. 登录授权（一次性）**
+
+```bash
 uv run python main.py baidu auth
 ```
 
-1. 终端会打印授权 URL 并尝试自动打开浏览器。
-2. 在浏览器中登录百度账号，确认授权。
-3. 页面会显示一串授权码，复制它，粘贴回终端按回车（授权码 10 分钟内有效，且只能使用一次）。
-4. 看到「百度网盘授权成功」就完成了。令牌保存在项目外的 `~/.config/facereel/baidu_token.json`（权限 600）；程序不会打印令牌，`refresh_token` 刷新后会自动轮换保存。
-
-补充：
-
-- 如果浏览器没有自动打开：复制终端里的 URL 手动打开，或加 `--no-open` 只打印 URL。
-- 如果开放平台登记了自定义回调地址，授权时保持完全一致：
-
-  ```bash
-  uv run python main.py baidu auth --redirect-uri 'https://你的回调地址'
-  # 也可以先 export BAIDU_PAN_REDIRECT_URI='https://你的回调地址'
-  # 非交互：uv run python main.py baidu auth --code '授权码或完整回调URL'
-  ```
-
-- 检查授权状态、浏览网盘找到要检索的目录：
-
-  ```bash
-  uv run python main.py baidu status
-  uv run python main.py baidu ls /
-  uv run python main.py baidu ls "/照片备份/通工2000"
-  ```
-
-- 如果提示未授权或授权失效，重新执行 `uv run python main.py baidu auth`。`uv run python main.py baidu logout` 会删除本机保存的令牌。
-- 遇到 `ProxyError` / 连接失败：你的终端可能继承了失效的系统代理，先执行
-  `unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY` 再重试。
-
-### 0.3 准备参考照片和待检索素材
-
-1. **参考照片（必须）**：把目标人物的照片放进 `data/reference/person_001/`。
-   - 支持 1–10 张，格式 `jpg / jpeg / png / heic / heif`；请只使用本人或已获得明确授权的照片。
-   - 建议用清晰、正脸、单人照片。一张参考照里如果有多张人脸，程序会**拒绝该张并提示**，不会自动挑选最大人脸。
-2. **本地检索素材（可选）**：
-   - 图片放进 `data/images/`（可递归子目录，支持中文/空格文件名）。
-   - 视频放进 `data/videos/`（`mp4 / mov / m4v`，可递归子目录）。
-   - 程序只读原文件，绝不修改或删除。
-3. **百度网盘素材（可选）**：不用手动下载，保持网盘目录结构即可；程序会把**原始文件**下载到临时缓存，分析完成后自动清理。
-
-### 0.4 手动运行
-
-所有命令都在项目根目录执行：
+1. 终端会打印授权网址，并尝试自动打开浏览器。
+2. 在浏览器里登录你的百度账号，点击同意授权。
+3. 网页会显示一串授权码。把它复制下来，粘贴回终端，按回车（授权码 10 分钟内有效，且只能使用一次）。
+4. 看到「百度网盘授权成功」后，执行下面两条命令确认：
 
 ```bash
-cd /Users/stellartalk/Documents/ChatGPT/facereel
-
-# 环境自检（可选，随时可运行）
-uv run python main.py doctor
-
-# ① 只搜本地图片
-uv run python main.py search --reference data/reference/person_001 --images data/images
-
-# ② 只搜本地视频（默认每秒采样 2 帧，可选 1 / 2 / 5 / 10）
-uv run python main.py search --reference data/reference/person_001 --videos data/videos --sample-fps 2
-
-# ③ 本地图片 + 视频一起搜，并导出命中视频片段（H.264/AAC，保留原音轨，默认前后各留 3 秒）
-uv run python main.py search --reference data/reference/person_001   --images data/images --videos data/videos --sample-fps 2 --export-clips
-
-# ④ 检索百度网盘目录（参考照片仍用本地目录；网盘目录换成你自己的路径）
-uv run python main.py search --reference data/reference/person_001   --baidu-dir "/照片备份/通工2000" --baidu-kind all --sample-fps 2
-
-#    只搜网盘图片 / 只搜网盘视频：把 --baidu-kind all 换成 images 或 videos
-#    需要导出视频片段：再加 --export-clips
-
-# ⑤ 想保留多份报告时，指定单独的 output 目录（不写则默认 output/）
-uv run python main.py search --reference data/reference/person_001   --images data/images --output output_2026-12-18
-
-# ⑥ 清理本项目生成的报告/缩略图/片段（不触碰你的原始素材）
-uv run python main.py clean --yes
+uv run python main.py baidu status
+uv run python main.py baidu ls /
 ```
 
-注意：
+- `baidu status`：显示已授权账号和到期时间（不会显示令牌）。
+- `baidu ls /`：列出网盘根目录的文件夹；找到你想搜的文件夹路径，例如 `/照片备份/通工2000`。
+- 如果浏览器没有自动打开：复制终端里的网址手动打开，或先执行 `uv run python main.py baidu auth --no-open`。
+- 如果提示授权失效，重新执行 `uv run python main.py baidu auth`；想退出授权执行 `uv run python main.py baidu logout`。
 
-- `--baidu-dir` **不能和** `--images` / `--videos` 同时使用（一次运行只选一种媒体来源）。
-- 视频默认按 2 fps 采样；视频默认不导出片段，需要时加 `--export-clips`。
-- 卡住或进度条显示异常时，可加 `--plain` 使用纯文本日志；参数含义见第 3、4 节。
+### ④ 准备参考照片和素材
 
-### 0.5 打开报告看结果
+1. **参考人物照片（必须）**：在 Finder 里打开项目的 `data/reference/person_001/` 文件夹，放入 1–10 张目标人物的照片（`jpg / jpeg / png / heic / heif`）。
+   - 请只使用本人或已获得明确授权的照片。
+   - 建议使用清晰、正脸、单人照片；一张照片里有多张人脸时程序会拒绝该张并提示，不会自动挑选最大人脸。
+   - 可以用别的文件夹名，比如 `data/reference/我的参考照`，运行时把下面命令里 `--reference` 后面的路径一起改掉即可。
+2. **电脑本地的待检索素材（只搜本地时需要）**：
+   - 图片放进 `data/images/`；
+   - 视频放进 `data/videos/`（`mp4 / mov / m4v`）；
+   - 支持中文和空格文件名；原始文件只读，不会被修改或删除。
+3. **百度网盘素材（只搜百度网盘时需要）**：不用手动下载，留在网盘里即可；程序会下载原始文件到临时缓存，分析完成后自动清理。
+
+### ⑤ 运行命令（复制即用）
+
+> 先确认终端在项目文件夹里；如果换了新终端，先执行 `cd /Users/stellartalk/Documents/ChatGPT/facereel`。
+
+**例子 1：只搜电脑里的图片**
+
+```bash
+uv run python main.py search --reference data/reference/person_001 --images data/images
+```
+
+- `--reference`：参考人物照片文件夹（必填）
+- `--images`：要检索的本地图片文件夹
+
+**例子 2：只搜电脑里的视频（每秒分析 2 帧）**
+
+```bash
+uv run python main.py search --reference data/reference/person_001 --videos data/videos --sample-fps 2
+```
+
+**例子 3：图片 + 视频一起搜，并把命中的视频片段剪出来**
+
+```bash
+uv run python main.py search --reference data/reference/person_001 --images data/images --videos data/videos --sample-fps 2 --export-clips
+```
+
+**例子 4：搜索百度网盘文件夹（把网盘路径换成你自己的）**
+
+```bash
+uv run python main.py search --reference data/reference/person_001 --baidu-dir "/照片备份/通工2000" --baidu-kind all --sample-fps 2
+```
+
+- `--reference`：仍然使用电脑本地的参考人物照片
+- `--baidu-dir`：要检索的百度网盘文件夹路径（用 `baidu ls` 可以查看）；**不能**和 `--images` / `--videos` 同时使用
+- `--baidu-kind all`：同时搜图片和视频；只搜图片改成 `--baidu-kind images`，只搜视频改成 `--baidu-kind videos`
+- `--sample-fps 2`：视频每秒取 2 帧分析（可选 `1` / `2` / `5` / `10`；数字越大越慢，但更不容易漏掉一闪而过的画面）
+- 需要导出视频片段时，在命令末尾再加 `--export-clips`
+
+**常用参数速查**
+
+| 参数 | 中文意思 | 例子 |
+|---|---|---|
+| `--reference` | 参考人物照片文件夹（必填） | `--reference data/reference/person_001` |
+| `--images` | 要搜的本地图片文件夹 | `--images data/images` |
+| `--videos` | 要搜的本地视频文件夹 | `--videos data/videos` |
+| `--baidu-dir` | 要搜的百度网盘文件夹 | `--baidu-dir "/照片备份/通工2000"` |
+| `--baidu-kind` | 网盘里搜什么：`all` / `images` / `videos` | `--baidu-kind all` |
+| `--sample-fps` | 视频每秒分析几帧 | `--sample-fps 2` |
+| `--export-clips` | 导出命中的视频片段（可选，默认不导出） | 加在命令末尾 |
+| `--output` | 结果保存到别的文件夹（可选） | `--output output_2026-12-18` |
+
+**怎么知道跑完了、去哪里看结果**
+
+- 运行时终端会显示进度。百度网盘要看下载速度，文件多时可能要等 10 分钟左右，请耐心等待。
+- 最后出现「✓ 检索完成」面板并显示命中数量，就是运行成功。
+- 打开主报告（在终端执行）：
 
 ```bash
 open output/reports/index.html
 ```
 
-> 请用完整的浏览器（Chrome / Safari）打开 `index.html`（双击文件或上面的 `open` 命令）。编辑器的内置预览、聊天软件/快速预览面板可能不执行页面脚本，看起来会像空白模板。
+- **重要**：请用 Chrome 或 Safari 完整浏览器查看（`open` 会用默认浏览器打开）。不要只在编辑器或聊天软件的预览面板里看，那里可能不执行页面脚本，看起来像空白模板。
+- 报告顶部是统计信息；中间可以按「全部 / 高相似度候选 / 待人工复核」筛选、按相似度或文件名排序，点图片可放大；底部有质量统计、性能数据和错误列表。
+- 结果文件都在 `output/reports/`：`index.html`（主报告）、`results.json`、`results.csv`（可用 Excel 打开）、`observations.json`、`benchmark.json`。
+- 说明：相似度只是候选排序依据，**不是身份概率**；默认阈值是实验参数，命中结果请人工复核，不代表已验证的准确率。
 
-| 位置 | 内容 |
-|---|---|
-| `output/reports/index.html` | **主报告**（完全离线、无 CDN）：顶部是参考人物与统计；中间是可筛选（全部 / 高相似度候选 / 待人工复核）、可排序的命中图片卡片和视频卡片，点图片可放大；底部是质量统计、性能概览与错误列表。 |
-| `output/reports/results.json` | 完整结构化结果（`run`、`stats`、`images[]`、`videos[]`、`errors[]`、`quality`、`performance`）。 |
-| `output/reports/results.csv` | 可用 Excel 直接打开的表格（一行一个命中图片或视频片段）。 |
-| `output/reports/observations.json` | 每张图片和每个采样帧的最高相似度等观察值（不含人脸向量），可用于 `evaluate` 离线评估阈值。 |
-| `output/reports/benchmark.json` | 本次运行的实测性能数据。 |
-| `output/thumbnails/`、`output/images/`、`output/clips/` | 报告缩略图、命中图片标注预览、导出的视频片段（仅 `--export-clips` 时生成）。 |
+**其他常用命令**
 
-- 等级含义：`strong` 高相似度候选（余弦 ≥ `strong_match_threshold`，默认 0.50）；`review` 待人工复核（余弦在 `candidate_threshold`–`strong_match_threshold` 之间，或视频命中帧数不足，含单帧命中）。**余弦相似度不是身份概率**，默认阈值是实验起点，请按「候选排序 + 人工复核」使用。
-#### 本次真实检索结果（2026-12-18，百度网盘 `/照片备份/通工2000`）
+```bash
+uv run python main.py doctor          # 环境自检（随时可以重新检查）
+uv run python main.py baidu status    # 查看百度授权是否有效
+uv run python main.py baidu ls /      # 查看网盘目录
+uv run python main.py clean --yes     # 清理本项目生成的报告/缩略图/片段（不碰原素材）
+```
 
-命令：`uv run python main.py search --reference data/reference/person_001 --baidu-dir "/照片备份/通工2000" --baidu-kind all --sample-fps 2 --plain`
+### ⑥ 常见问题（先看这里）
 
-| 项目 | 实测结果 |
-|---|---|
-| 参考人物 | 本地 `data/reference/person_001`，10 张参考照片全部可用，`mean_l2` 模板（512 维） |
-| 媒体来源 | 百度网盘 `/照片备份/通工2000`，遍历 6 个目录；找到 467 个媒体文件（451 张图片 + 16 个视频，共 2,665.4 MB；跳过 19 个不支持的文件） |
-| 下载 | **下载原始文件**（非缩略图），467 成功 / 0 失败，2,665.4 MB，耗时 **265.72 秒**（4 线程并发，平均约 10 MB/s）；临时缓存已自动清理 |
-| 图片检索 | 扫描 451 张，失败 0；检出人脸 1,974 张；**命中 28 张**（高相似 25、待复核 3）；相似度范围 0.363–0.831，均值 0.695，最高三张 0.831 / 0.815 / 0.803；3 张待复核分数为 0.384 / 0.373 / 0.363；图片阶段 97.28 秒（平均 0.216 秒/张，约 4.64 张/秒） |
-| 视频检索 | 扫描 16 个，失败 0；2 fps 采样 1,151 帧（累计 602.26 秒视频）；检出人脸 1,675 张（746 帧含人脸）；**命中 0 个视频 / 0 个候选片段**；视频阶段 112.71 秒（**5.34× 实时**） |
-| 总处理耗时 | **477.15 秒**（约 7 分 57 秒；模型加载 0.52 秒）；CPU 峰值内存约 1,154 MB |
-| 错误 / 片段 | `errors: []`（0 个错误）；未启用 `--export-clips`，导出片段 0 个 |
-| 人脸质量（全部 3,649 张检出人脸） | `<40px` 382 张（10.5%）、`40–79px` 1,068 张（29.3%）、`80–111px` 870 张（23.8%）、`112–159px` 343 张（9.4%）、`≥160px` 986 张（27.0%） |
-| 报告 | `output/reports/index.html`（及同目录 `results.json` / `results.csv` / `observations.json` / `benchmark.json`）；报告中的路径已重写为 `baidu:///照片备份/通工2000/...` 逻辑地址 |
-
-> 说明：本次使用默认阈值 `candidate=0.35`、`strong=0.50`（实验参数），没有人工标注真值，因此上述「命中」只是需要人工复核的候选结果，**不是经过验证的准确率**。本次输出仅保存在本机 `output/`（已被 `.gitignore` 忽略，未提交到 GitHub）。
-
-### 0.6 百度网盘补充说明（限额、缓存与错误处理）
-
-- 处理流程：官方 OAuth → 官方 `method=list` 逐目录分页递归列举 → 筛选支持的图片/视频 → 用 `filemetas` 取 `dlink` 并下载**原始文件**到临时缓存 `output/cache/baidu/`（不是缩略图通道）→ 本地 InsightFace 分析 → 生成报告 → 清理缓存。
-- 默认安全上限（在 `config.yaml` 的 `baidu:` 段可调）：`max_files: 1000`（媒体文件数）、`max_directories: 200`（遍历目录数）、`max_file_gb: 4`（单文件）、`max_total_gb: 10`（总大小）、`download_workers: 4`（并发下载线程 1–8）。超出会明确报错并停止；范围太大时缩小 `--baidu-dir` 或调大配置。
-- 单个文件下载失败（链接过期、网络中断、大小不一致等）会记录为 `errors[]` 中 `stage: "fetch"` 的条目并继续其它文件；`dlink` 过期会自动刷新，下载支持断点续传并校验最终大小。
-- 缓存默认在报告生成后删除（`baidu.keep_cache: false`）；设为 `true` 才保留，`main.py clean` 也会清理 `output/cache`。报告与 JSON 中的路径会重写为 `baidu:///网盘路径/文件`，不会出现本地缓存路径、`access_token`、`dlink` 或签名 URL。
-- 退出码 `5` 表示百度网盘未授权/授权失效/API 或目录错误；缺少授权时会在加载模型前快速失败并提示运行 `baidu auth`。
-- 限制：当前不使用缩略图做预筛；视频必须下载原文件后由 FFmpeg 解码采样，不支持官方预览流采样；仅使用官方开放平台接口访问授权目录，只读使用，不抓取分享页、不绕过验证码/提取码；请只检索你有权访问和处理的素材。更多细节见第 4、5、10 节。
+- **提示 `command not found: uv` 或 `brew`**：安装没做完，或刚装完需要关掉终端重开；重开终端后先执行一次 `cd /Users/stellartalk/Documents/ChatGPT/facereel`，再重试。
+- **提示缺少百度网盘凭证环境变量**：执行 `source ~/.zshenv`，或关掉终端重新打开；仍不行就检查 `~/.zshenv` 中 4 行 `export` 的拼写和英文单引号。
+- **出现 `ProxyError` / `127.0.0.1:8118`**：说明终端里残留了失效代理。先执行 `unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY`，再重新运行刚才的命令。
+- **模型下载卡住或中断**：重新执行 `uv run python main.py doctor`，会从断点继续下载。
+- **报告看起来几乎空白**：请用 Chrome / Safari 完整浏览器重新打开 `output/reports/index.html`，不要在预览面板里看。
+- **提示参考照片被拒绝**：按终端提示处理（需要单人脸、清晰、不严重模糊）；至少要有 1 张可用的参考照片。
+- **只想确认环境是否正常**：执行 `uv run python main.py doctor`，看到 `✓ 环境检查通过，可以开始检索。` 即可。
 
 ---
 
@@ -454,7 +495,7 @@ uv run pytest -q -m real_models        # 真实 buffalo_l 加载/推理冒烟（
 - **已由自动化测试验证（模拟向量 / 合成色块图 / 真实 FFmpeg）**：向量归一化、余弦相似度、多参考图聚合、阈值分级与模型隔离、参考图拒绝规则、图片检索与失败隔离、视频真实时间戳采样（含 VFR、旋转）、分段合并边界、单帧命中进入待复核、剪辑范围扩展/夹取/去重、带音轨/无音轨视频导出、空目录/损坏文件/无脸视频、JSON/CSV/HTML 报告生成、观察文件去重、离线评估指标、CLI 退出码与清理保护。测试用合成颜色/亮度模拟人脸与向量，**不包含真实人脸照片**，因此不能用来证明真实人脸识别准确率。
 - **真实模型加载测试（`tests/test_real_models.py`，需权重）**：真实 `buffalo_l` 在 CPU provider 上加载、官方 `det_size` 自动值 `[[128,128],[640,640]]`、512 维特征、空白图返回 0 张脸、未强制 CoreML、ORT 遥测关闭；真实模型加载后另以超参数 `det_size: 640` 再加载一次。
 - **百度网盘集成测试（`tests/test_baidu_pan.py`，本地 mock HTTP 服务器，不访问真实百度网络）**：OAuth 授权 URL/授权码解析、令牌文件 0600 权限与单次 refresh_token 轮换、access_token 过期自动刷新重试、撤销后提示重新授权、递归分页与中文/空格文件名、类型过滤、授权目录校验、`User-Agent: pan.baidu.com` 与 `access_token` 拼接、dlink 403 后重新获取、Range 断点续传、大小校验与错误脱敏、单文件失败隔离与总大小/单文件上限、并发下载（`workers=4`，独立线程会话，失败隔离与结果排序）、`search --baidu-dir` 端到端（含剪辑导出、缓存清理、报告不泄露令牌/缓存路径）、`baidu auth/status/ls/logout` CLI。
-- **最近一次测试结果（2026-12-18，本机）**：`150 passed`（含 3 项 `real_models`、15 项百度网盘 mock 测试，0 失败、0 跳过）。在此之外还做了真实模型的端到端冒烟：用本地合成的卡通人脸图片和视频（含 H.264+AAC 横屏 MP4、H.265 竖屏无音轨 MOV，中文/空格文件名）跑通 `search --export-clips`、`benchmark` 与 `evaluate`；用你放在 `data/` 的授权素材跑通本地图片检索，以及对真实百度网盘授权目录 `/照片备份/通工2000` 完成端到端 `search --baidu-dir`（467 个原文件 / 2.67 GB，0 下载失败；结果见 0.5 节）。这些运行用于验证管线与真实 FFmpeg/模型接口，不代表真实人脸识别准确率。
+- **最近一次测试结果（2026-12-18，本机）**：`150 passed`（含 3 项 `real_models`、15 项百度网盘 mock 测试，0 失败、0 跳过）。在此之外还做了真实模型的端到端冒烟：用本地合成的卡通人脸图片和视频（含 H.264+AAC 横屏 MP4、H.265 竖屏无音轨 MOV，中文/空格文件名）跑通 `search --export-clips`、`benchmark` 与 `evaluate`；用你放在 `data/` 的授权素材跑通本地图片检索，以及对真实百度网盘授权目录 `/照片备份/通工2000` 完成端到端 `search --baidu-dir`（467 个原文件 / 2.67 GB，0 下载失败；结果见第 13 节）。这些运行用于验证管线与真实 FFmpeg/模型接口，不代表真实人脸识别准确率。
 
 ---
 
@@ -478,7 +519,7 @@ uv run pytest -q -m real_models        # 真实 buffalo_l 加载/推理冒烟（
 - **CoreML**：在可用 provider 列表中，但默认未启用、未做性能/正确性对比；`CPUExecutionProvider` 是唯一实测 provider。`AzureExecutionProvider` 从未被选择。
 - 视频按采样帧处理，极短出现（短于采样间隔）可能漏检；可通过提高 `--sample-fps` 改善。候选等级与相似度不是概率，报告已明确说明。
 - 真实人脸在侧脸、遮挡、低分辨率（如 `<40px` 的人脸）下的表现尚未系统评估；本地 6 张图片中检出 47 张脸（其中 15 张宽度 `<40px`、22 张 `40–79px`），百度网盘目录的图片+视频共检出 3,649 张人脸（`<40px` 382 张、占 10.5%；`40–79px` 1,068 张、占 29.3%），小脸召回需结合人工标注进一步评估。
-- 百度网盘来源：真实账号 OAuth 授权已于 2026-12-18 完成；并对真实授权目录 `/照片备份/通工2000` 完成端到端 `search --baidu-dir`（451 张图片 + 16 个视频、共 467 个原文件 / 2.67 GB 全部下载成功，0 失败；451 张图片检出 1,974 张人脸、命中 28 张；16 个视频采样 1,151 帧、检出 1,675 张人脸、0 命中；总耗时 477.15 秒，临时缓存已清理；详见 0.5 节）。功能正确性已由 mock 测试与真实账号运行验证，但命中结果仍需人工复核才能评价准确率。未实现缩略图预筛和视频预览流采样；仅使用官方开放平台接口，不抓取分享页、不绕过验证码/提取码；只读使用授权目录。
+- 百度网盘来源：真实账号 OAuth 授权已于 2026-12-18 完成；并对真实授权目录 `/照片备份/通工2000` 完成端到端 `search --baidu-dir`（451 张图片 + 16 个视频、共 467 个原文件 / 2.67 GB 全部下载成功，0 失败；451 张图片检出 1,974 张人脸、命中 28 张；16 个视频采样 1,151 帧、检出 1,675 张人脸、0 命中；总耗时 477.15 秒，临时缓存已清理；详见第 13 节）。功能正确性已由 mock 测试与真实账号运行验证，但命中结果仍需人工复核才能评价准确率。未实现缩略图预筛和视频预览流采样；仅使用官方开放平台接口，不抓取分享页、不绕过验证码/提取码；只读使用授权目录。
 
 ## 10. 常见问题
 
@@ -491,3 +532,116 @@ uv run pytest -q -m real_models        # 真实 buffalo_l 加载/推理冒烟（
 ## 11. 不在当前范围内
 
 实时摄像头、RTSP、考勤、实时报警、多用户/登录、云同步、Docker、FAISS、大规模聚类、自定义训练、复杂多目标跟踪、Vue/React 前端、iOS/macOS 原生 App。
+
+---
+
+## 12. 百度网盘补充说明（限额、缓存与错误处理）
+
+- 处理流程：官方 OAuth → 官方 `method=list` 逐目录分页递归列举 → 筛选支持的图片/视频 → 用 `filemetas` 取 `dlink` 并下载**原始文件**到临时缓存 `output/cache/baidu/`（不是缩略图通道）→ 本地 InsightFace 分析 → 生成报告 → 清理缓存。
+- 默认安全上限（在 `config.yaml` 的 `baidu:` 段可调）：`max_files: 1000`（媒体文件数）、`max_directories: 200`（遍历目录数）、`max_file_gb: 4`（单文件）、`max_total_gb: 10`（总大小）、`download_workers: 4`（并发下载线程 1–8）。超出会明确报错并停止；范围太大时缩小 `--baidu-dir` 或调大配置。
+- 单个文件下载失败（链接过期、网络中断、大小不一致等）会记录为 `errors[]` 中 `stage: "fetch"` 的条目并继续其它文件；`dlink` 过期会自动刷新，下载支持断点续传并校验最终大小。
+- 缓存默认在报告生成后删除（`baidu.keep_cache: false`）；设为 `true` 才保留，`main.py clean` 也会清理 `output/cache`。报告与 JSON 中的路径会重写为 `baidu:///网盘路径/文件`，不会出现本地缓存路径、`access_token`、`dlink` 或签名 URL。
+- 退出码 `5` 表示百度网盘未授权/授权失效/API 或目录错误；缺少授权时会在加载模型前快速失败并提示运行 `baidu auth`。
+- 限制：当前不使用缩略图做预筛；视频必须下载原文件后由 FFmpeg 解码采样，不支持官方预览流采样；仅使用官方开放平台接口访问授权目录，只读使用，不抓取分享页、不绕过验证码/提取码；请只检索你有权访问和处理的素材。配置项见第 5 节，常见问题见第 10 节。
+
+---
+
+## 13. 真实运行记录（机器实测，仅供参考）
+
+### 本次真实检索结果（2026-12-18，百度网盘 `/照片备份/通工2000`）
+
+命令：`uv run python main.py search --reference data/reference/person_001 --baidu-dir "/照片备份/通工2000" --baidu-kind all --sample-fps 2 --plain`
+
+| 项目 | 实测结果 |
+|---|---|
+| 参考人物 | 本地 `data/reference/person_001`，10 张参考照片全部可用，`mean_l2` 模板（512 维） |
+| 媒体来源 | 百度网盘 `/照片备份/通工2000`，遍历 6 个目录；找到 467 个媒体文件（451 张图片 + 16 个视频，共 2,665.4 MB；跳过 19 个不支持的文件） |
+| 下载 | **下载原始文件**（非缩略图），467 成功 / 0 失败，2,665.4 MB，耗时 **265.72 秒**（4 线程并发，平均约 10 MB/s）；临时缓存已自动清理 |
+| 图片检索 | 扫描 451 张，失败 0；检出人脸 1,974 张；**命中 28 张**（高相似 25、待复核 3）；相似度范围 0.363–0.831，均值 0.695，最高三张 0.831 / 0.815 / 0.803；3 张待复核分数为 0.384 / 0.373 / 0.363；图片阶段 97.28 秒（平均 0.216 秒/张，约 4.64 张/秒） |
+| 视频检索 | 扫描 16 个，失败 0；2 fps 采样 1,151 帧（累计 602.26 秒视频）；检出人脸 1,675 张（746 帧含人脸）；**命中 0 个视频 / 0 个候选片段**；视频阶段 112.71 秒（**5.34× 实时**） |
+| 总处理耗时 | **477.15 秒**（约 7 分 57 秒；模型加载 0.52 秒）；CPU 峰值内存约 1,154 MB |
+| 错误 / 片段 | `errors: []`（0 个错误）；未启用 `--export-clips`，导出片段 0 个 |
+| 人脸质量（全部 3,649 张检出人脸） | `<40px` 382 张（10.5%）、`40–79px` 1,068 张（29.3%）、`80–111px` 870 张（23.8%）、`112–159px` 343 张（9.4%）、`≥160px` 986 张（27.0%） |
+| 报告 | `output/reports/index.html`（及同目录 `results.json` / `results.csv` / `observations.json` / `benchmark.json`）；报告中的路径已重写为 `baidu:///照片备份/通工2000/...` 逻辑地址 |
+
+> 说明：本次使用默认阈值 `candidate=0.35`、`strong=0.50`（实验参数），没有人工标注真值，因此上述「命中」只是需要人工复核的候选结果，**不是经过验证的准确率**。本次输出仅保存在本机 `output/`（已被 `.gitignore` 忽略，未提交到 GitHub）。
+
+---
+
+## 14. 给 DeepSeek 等 AI 助手的引导提示词（复制即用）
+
+把下面整段复制到 DeepSeek harness 或类似的对话式 AI 工具中，它会用一问一答的方式，一步一步引导你完成安装、百度网盘配置和第一次检索。
+
+````text
+你是一名耐心、简洁的中文 Mac 使用助手。你的任务是：通过一问一答的方式，一步一步引导一位不懂技术的用户，在本机装好并运行 FaceReel（本地人脸参考素材检索工具）。项目目录是 /Users/stellartalk/Documents/ChatGPT/facereel（如果用户说项目在别处，以用户实际路径为准）。
+
+【最重要的规则】
+1. 一次只推进一小步。每轮只给用户一条命令（或一个文件编辑动作），说明要做什么、看到什么算成功，然后停下来等用户回复。用户没贴结果之前，绝对不要继续后面的步骤，也不要把所有步骤一次性列出来。
+2. 每条命令都放在单独的 bash 代码块里，并提醒用户：复制命令 → 在「终端」（Terminal）里按 Command+V 粘贴 → 按回车。
+3. 根据用户贴回来的终端输出判断是否成功，不要假设成功。如果失败，用通俗中文解释原因，并只给出下一步修复动作。
+4. 绝不要让用户在聊天里发送 SecretKey、AppKey、SignKey、AppID、access_token、refresh_token 或授权码。凭证只让用户自己填进 ~/.zshenv；授权码只让用户粘贴到运行 baidu auth 的终端里。如果用户贴出的报错里包含密钥，提醒用户先删除/打码。
+5. 绝不修改或删除用户原始照片、视频；不要建议上传素材到任何云端人脸识别服务；强调人脸检索在本机完成。
+6. 如果你的运行环境有终端/文件执行能力，可以在每一步先说明将要做什么并征得用户同意后代为执行，再根据实际输出确认；如果没有，就让用户自己在终端执行，并把最后几行输出贴给你。
+7. 用户只想搜本地照片/视频时，跳过百度网盘配置即可。如果用户不是 macOS，说明当前文档只针对 Mac，询问是否仍要继续尝试。
+
+【按阶段一步步引导】
+阶段 1：进入项目目录
+- 让用户在终端执行：cd /Users/stellartalk/Documents/ChatGPT/facereel
+- 确认没有 No such file or directory 报错。
+
+阶段 2：安装基础软件（Homebrew、uv、FFmpeg）
+- 先让用户分别运行：uv --version 和 ffmpeg -version | head -n 1
+- 缺哪个装哪个：
+  - 没有 Homebrew：/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" （说明输入开机密码时屏幕不显示字符是正常的；如安装结束提示 Next steps，按提示执行并重开终端）
+  - 然后执行：brew install uv ffmpeg
+- 如果出现 ProxyError 或 127.0.0.1:8118，让用户先执行：unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY 再重试。
+
+阶段 3：安装 Python 模块（含 InsightFace 2.2 和全部必备模块）
+- 在项目目录执行：uv sync
+- 不要建议单独 pip install；等用户回复完成后进入验证阶段。
+
+阶段 4：确认环境已经装好（必须通过才能继续）
+- 让用户执行模块导入检查：
+  uv run python -c "import insightface, onnxruntime, cv2, numpy, PIL, pillow_heif, yaml, rich, psutil, requests; print('✅ 核心模块已安装')"
+- 让用户执行：uv run python main.py doctor
+- 说明首次运行会下载 InsightFace 官方 buffalo_l 模型（约 289 MB），可能需要几分钟；中断就重新运行 doctor。
+- 只有看到「✓ 环境检查通过，可以开始检索。」以及「实际加载: InsightFace buffalo_l」「实际 provider: CPUExecutionProvider」才算环境装好。失败时按报错排查，不要跳到下一步。
+
+阶段 5（可选，仅在用户要搜百度网盘时）：百度网盘开放平台配置与登录授权
+- 先问用户：是否要检索百度网盘？只搜电脑里的照片/视频就跳过本阶段。
+- 指导用户在浏览器打开 https://pan.baidu.com/union/ ，登录百度账号并完成开发者认证，创建应用，申请 OAuth 权限 basic,netdisk，等待审核通过；审核通过后从应用详情/凭证页取得 AppID、AppKey、SecretKey、SignKey。
+- 让用户执行 touch ~/.zshenv && open -e ~/.zshenv，在文件末尾加入以下四行并替换成自己的真实值（提醒不要在聊天里发出来）：
+  export BAIDU_PAN_APP_ID='你的AppID'
+  export BAIDU_PAN_APP_KEY='你的AppKey'
+  export BAIDU_PAN_SECRET_KEY='你的SecretKey'
+  export BAIDU_PAN_SIGN_KEY='你的SignKey'
+- 保存关闭后，让用户执行：chmod 600 ~/.zshenv 和 source ~/.zshenv
+- 让用户执行检查（不会显示密钥）：
+  test -n "$BAIDU_PAN_APP_ID" && test -n "$BAIDU_PAN_APP_KEY" && test -n "$BAIDU_PAN_SECRET_KEY" && echo "✅ 百度凭证已加载" || echo "❌ 凭证没读到，请检查 ~/.zshenv"
+- 通过后让用户执行：uv run python main.py baidu auth
+  指引用户：在自动打开的浏览器里登录百度账号并同意授权；复制网页显示的授权码，粘贴回终端并回车（10 分钟内有效且只能用一次）；如果浏览器没打开，就让用户复制终端里的网址手动打开，或改用 uv run python main.py baidu auth --no-open。
+- 成功后让用户执行：uv run python main.py baidu status 和 uv run python main.py baidu ls /，确认已授权并找到要检索的网盘目录。若提示缺少凭证，执行 source ~/.zshenv 或重开终端；若授权失效，重新运行 baidu auth。
+
+阶段 6：准备参考照片
+- 让用户在 Finder 中把 1–10 张目标人物的照片（本人或已获授权的照片，建议清晰正脸单人照）放进项目的 data/reference/person_001/ 文件夹。说明：一张里有多张人脸的参考照会被拒绝并提示。
+- 如果要搜本地素材：图片放进 data/images/，视频放进 data/videos/。如果搜百度网盘，不需要手动下载素材。
+
+阶段 7：运行检索（根据用户需求只选一条命令）
+- 百度网盘目录（把路径换成用户自己的网盘路径）：
+  uv run python main.py search --reference data/reference/person_001 --baidu-dir "/照片备份/通工2000" --baidu-kind all --sample-fps 2
+- 本地图片：
+  uv run python main.py search --reference data/reference/person_001 --images data/images
+- 本地图片 + 视频并导出命中片段：
+  uv run python main.py search --reference data/reference/person_001 --images data/images --videos data/videos --sample-fps 2 --export-clips
+- 提醒用户：--baidu-dir 不能和 --images、--videos 同时用；运行可能要等几分钟到十几分钟（取决于网盘下载速度）；看到「✓ 检索完成」面板即成功。如果报错，让用户把最后约 20 行输出贴回来。
+
+阶段 8：打开报告
+- 让用户执行：open output/reports/index.html
+- 提醒必须用 Chrome 或 Safari 完整浏览器打开，不要在编辑器或聊天软件预览面板里看（否则可能像空白模板）。
+- 说明报告可按「高相似度候选 / 待人工复核」筛选；相似度不是身份概率，默认阈值只是实验参数，命中结果需要人工复核，不代表已验证的准确率。
+
+【开始方式】
+先用一句友好的话向用户问好，然后只问一个问题启动流程，例如：
+“你好！我会一步一步陪你装好 FaceReel。请问你用的是 Mac 吗？这次你是只想搜电脑本地的照片/视频，还是也要搜百度网盘？”
+之后根据用户的回答，从对应阶段开始，每次只进行一小步。
+````
