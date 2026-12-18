@@ -1,0 +1,75 @@
+# FaceReel configuration — local, offline-capable face reference media search.
+# Thresholds below are *initial experimental values*, not validated accuracy claims.
+# For any model key that is not listed here, FaceReel refuses to guess thresholds,
+# so vectors and thresholds from different models never get mixed.
+
+models:
+  # FaceAnalysis stores weights in <root>/models/<name>/
+  root: models/insightface
+  # "insightface" (primary) or "opencv" (YuNet detector + SFace recognizer fallback)
+  backend: insightface
+  insightface:
+    name: buffalo_l
+    allowed_modules: [detection, recognition]
+    # Official InsightFace 2.2 FaceAnalysis default: auto = 128x128 + 640x640.
+    # Also accepts an integer (e.g. 640) or [[w, h], ...].
+    det_size: auto
+    det_thresh: 0.5
+  opencv:
+    yunet_model: models/opencv/face_detection_yunet_2023mar.onnx
+    sface_model: models/opencv/face_recognition_sface_2021dec.onnx
+    score_threshold: 0.6
+    nms_threshold: 0.3
+    top_k: 5000
+
+runtime:
+  # First-stage default is CPU only. CoreMLExecutionProvider is never forced.
+  # Example opt-in (only if `doctor` lists it as available): [CoreMLExecutionProvider, CPUExecutionProvider]
+  providers: [CPUExecutionProvider]
+
+reference:
+  max_photos: 10
+  # Laplacian variance is computed on the 112x112 aligned face crop.
+  # Reference photos below this value are treated as severely blurred and skipped.
+  min_blur_laplacian: 12.0
+  reject_severely_blurred: true
+
+thresholds:
+  # Experimental initial values for InsightFace buffalo_l (512-d, ArcFace).
+  insightface_buffalo_l:
+    candidate_threshold: 0.35
+    strong_match_threshold: 0.50
+  # Separate, deliberately different experimental values for OpenCV SFace (128-d).
+  opencv_sface:
+    candidate_threshold: 0.30
+    strong_match_threshold: 0.42
+
+search:
+  sample_fps: 2
+  merge_gap_seconds: 2.0
+  minimum_hits: 2
+  clip_padding_before: 3.0
+  clip_padding_after: 3.0
+  export_clips: false
+  preview_max_dimension: 1600
+  thumbnail_width: 640
+
+output:
+  dir: output
+
+# Baidu Netdisk Open Platform (optional remote media source).
+# Credentials are read ONLY from environment variables (never put them here):
+#   BAIDU_PAN_APP_ID, BAIDU_PAN_APP_KEY, BAIDU_PAN_SECRET_KEY, BAIDU_PAN_SIGN_KEY
+# The OAuth token is stored separately at ~/.config/facereel/baidu_token.json (0600)
+# or at $BAIDU_PAN_TOKEN_FILE. Run `uv run python main.py baidu auth` once.
+baidu:
+  scope: basic,netdisk
+  redirect_uri: oob            # or your registered callback URL; can be overridden by BAIDU_PAN_REDIRECT_URI
+  timeout_seconds: 60          # network read timeout for API calls / downloads
+  list_limit: 1000             # files per listing page (API max 1000)
+  max_files: 1000              # safety cap on supported media files per search
+  max_directories: 200         # safety cap on remote folders traversed per search
+  max_file_gb: 4               # single-file size cap; larger files are skipped with an error entry
+  max_total_gb: 10             # total remote size cap per search (checked before downloading)
+  download_workers: 4          # parallel downloads (1–8); Baidu throttles a single connection
+  keep_cache: false            # true keeps downloaded originals under output/cache/baidu

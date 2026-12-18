@@ -1,0 +1,35 @@
+[project]
+name = "facereel"
+version = "0.1.0"
+description = "FaceReel — local, consent-based face reference media search MVP (photos + videos)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # Official InsightFace Python package (FaceAnalysis / ModelZoo). It declares
+    # and installs its own base runtime deps: numpy, onnx>=1.13, onnxruntime,
+    # opencv-python, tqdm, requests, scipy, scikit-image.
+    "insightface==2.2",
+    # FaceReel-specific additions (not part of InsightFace's base package).
+    "pillow>=9.1",
+    "pillow-heif>=0.18",
+    "pyyaml>=6.0",
+    "rich>=13.7",
+    "psutil>=6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+markers = [
+    "real_models: tests that load the real ONNX models (skipped if models are absent)",
+    "ffmpeg: tests that invoke the local FFmpeg / ffprobe binaries",
+]
+
+[tool.uv]
+package = false

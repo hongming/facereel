@@ -1,0 +1,20 @@
+# FaceReel 人工标注示例（复制为 data/ground_truth.csv 后按你的授权素材填写）
+#
+# 列: filename,target_present,start_seconds,end_seconds
+# - filename: 相对于 data/images 或 data/videos 的路径（推荐）；也支持唯一文件名/后缀。
+# - target_present: 1/0（也接受 true/false、yes/no、是/否）。
+# - 图片: 时间列留空。1 = 图片中存在目标人物，0 = 不存在。
+# - 视频: target_present=1 时在 start_seconds,end_seconds 填写真实时间轴上的出现区间（闭区间，秒，可写多行表示多段）；
+#         start_seconds,end_seconds 留空表示整个视频都视为出现。
+#         target_present=0 时时间列留空。
+# - 以 # 开头的行和空行会被忽略。
+# - 未标注的文件在评估中会被忽略；没有标注就得不到任何准确率结论。
+#
+# 示例（请替换为你自己的文件）:
+filename,target_present,start_seconds,end_seconds
+images/sample_001.jpg,1,,
+images/sample_002.png,0,,
+sample_003.jpg,1,,
+videos/sample_clip_A.mp4,1,4.5,11.2
+sample_clip_A.mp4,1,18.0,26.5
+videos/sample_clip_B.mov,0,,

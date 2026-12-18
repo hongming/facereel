@@ -1,0 +1,60 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Local media, reference data, models and generated output (never commit)
+data/reference/*
+!data/reference/.gitkeep
+!data/reference/person_001/
+data/reference/person_001/*
+!data/reference/person_001/.gitkeep
+!data/reference/person_001/.gitkeep
+data/images/*
+!data/images/.gitkeep
+data/videos/*
+!data/videos/.gitkeep
+data/ground_truth.csv
+data/ground_truth*.local.csv
+
+# Local secrets (never commit)
+.env
+.env.*
+!.env.example
+*baidu_token*.json
+
+# Models / downloaded weights / caches
+models/*
+!models/.gitkeep
+.cache/
+*.onnx
+*.pt
+*.pth
+*.bin
+
+# Search artefacts: embeddings, observations, reports, previews, clips
+output/*
+!output/.gitkeep
+output/images/
+output/videos/
+output/clips/
+output/thumbnails/
+output/reports/
+*.npy
+*.npz
+*embedding*
+*face_db*
+*face_cache*
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
