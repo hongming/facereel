@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="FaceReel 快速上手：Mac 非技术用户从 GitHub 下载、安装环境、本地试跑，到可选百度网盘授权与检索。">
+<title>FaceReel 快速上手</title>
+<style>:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #edf1f6;
+  --ink: #16212c;
+  --muted: #586677;
+  --line: #d5dde7;
+  --line-strong: #b9c5d4;
+  --accent: #1b5fd1;
+  --accent-ink: #ffffff;
+  --accent-soft: #e5efff;
+  --ok: #14683f;
+  --ok-soft: #e2f4e9;
+  --warn: #8a5200;
+  --warn-soft: #fff0d2;
+  --code-bg: #0f1923;
+  --code-fg: #e7eef6;
+  --code-muted: #9fb3c8;
+  --shadow: 0 1px 2px rgba(15, 30, 45, .05), 0 18px 40px -26px rgba(15, 30, 45, .28);
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-display: "Avenir Next", "PingFang SC", "Hiragino Sans GB", -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 16px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1219;
+    --surface: #121c26;
+    --surface-2: #182531;
+    --ink: #ecf3f9;
+    --muted: #9eb0c2;
+    --line: #273746;
+    --line-strong: #3a4f61;
+    --accent: #77adff;
+    --accent-ink: #06111e;
+    --accent-soft: #162b45;
+    --ok: #76e3aa;
+    --ok-soft: #122d21;
+    --warn: #ffd184;
+    --warn-soft: #34260c;
+    --code-bg: #080f16;
+    --code-fg: #dbe7f2;
+    --code-muted: #8ea3b8;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 18px 40px -26px rgba(0, 0, 0, .6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1219;
+  --surface: #121c26;
+  --surface-2: #182531;
+  --ink: #ecf3f9;
+  --muted: #9eb0c2;
+  --line: #273746;
+  --line-strong: #3a4f61;
+  --accent: #77adff;
+  --accent-ink: #06111e;
+  --accent-soft: #162b45;
+  --ok: #76e3aa;
+  --ok-soft: #122d21;
+  --warn: #ffd184;
+  --warn-soft: #34260c;
+  --code-bg: #080f16;
+  --code-fg: #dbe7f2;
+  --code-muted: #8ea3b8;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 18px 40px -26px rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  width: min(1120px, 100%);
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code.inline {
+  font-family: var(--font-mono);
+  font-size: .88em;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 5px;
+  overflow-wrap: anywhere;
+}
+kbd {
+  font-family: var(--font-mono);
+  font-size: .82em;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+h1, h2, h3 { font-family: var(--font-display); color: var(--ink); text-wrap: balance; }
+h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.16; letter-spacing: -.025em; margin: 10px 0 14px; font-weight: 700; }
+.h1-accent { color: var(--accent); }
+h2 { font-size: 21px; line-height: 1.3; margin: 0; letter-spacing: -.01em; }
+h3 { font-size: 16px; margin: 22px 0 8px; }
+p { margin: 0 0 12px; }
+.hero {
+  background:
+    radial-gradient(900px 380px at 88% -12%, var(--accent-soft), transparent 68%),
+    var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding-block: 18px 28px;
+}
+.topbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 9px; font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.brand-mark { width: 28px; height: 28px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: inline-grid; place-items: center; font-size: 11px; letter-spacing: .02em; }
+.brand-sub { color: var(--muted); font-weight: 500; font-size: 13px; padding-left: 9px; border-left: 1px solid var(--line-strong); }
+.top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ghost-link, .theme-btn {
+  font: inherit; font-size: 13px; border-radius: 999px; padding: 7px 12px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  cursor: pointer; text-decoration: none; line-height: 1.2;
+}
+.ghost-link:hover, .theme-btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.theme-btn:focus-visible, .copy-btn:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { margin: 26px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+.lede { max-width: 62ch; color: var(--muted); font-size: 16px; margin: 0 0 20px; }
+.flow { list-style: none; padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.flow li { display: flex; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; min-width: 0; }
+.flow-num { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.flow li div { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.flow strong { font-size: 14px; }
+.flow span:not(.flow-num) { color: var(--muted); font-size: 12px; }
+.hero-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); line-height: 1.45; }
+.pill-optional { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.layout { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 26px; align-items: start; padding-block: 26px 64px; }
+.sidebar { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.toc-card, .progress-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; min-width: 0; }
+.side-title { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.toc-card a { display: flex; align-items: center; gap: 8px; padding: 6px 6px; border-radius: 8px; color: var(--ink); font-size: 13.5px; }
+.toc-card a:hover { background: var(--surface-2); text-decoration: none; color: var(--accent); }
+.toc-card a span { width: 22px; height: 22px; flex: 0 0 22px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 700; }
+.progress-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 8px; }
+.progress-head strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+.progress-track { height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: inherit; transition: width .25s ease; }
+.progress-note { font-size: 12px; color: var(--muted); margin: 9px 0 0; line-height: 1.5; }
+.content { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.content > *, .step > * { min-width: 0; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px 20px; box-shadow: var(--shadow); overflow-wrap: break-word; }
+.step.optional { background: var(--surface); border-style: dashed; box-shadow: none; }
+.step-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.step-num { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 14px; }
+.optional-num { background: var(--warn-soft); color: var(--warn); }
+.step-sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.plain-steps { padding-left: 22px; margin: 8px 0 14px; display: flex; flex-direction: column; gap: 7px; }
+.plain-steps li { padding-left: 2px; }
+.bullets { padding-left: 20px; margin: 8px 0 4px; display: flex; flex-direction: column; gap: 5px; font-size: 14.5px; }
+.hint { color: var(--muted); font-size: 13.5px; }
+.codeblock { border-radius: 12px; overflow: hidden; background: var(--code-bg); color: var(--code-fg); margin: 10px 0 14px; max-width: 100%; }
+.codebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px 7px 14px; background: rgba(255, 255, 255, .05); border-bottom: 1px solid rgba(255, 255, 255, .08); min-width: 0; }
+.code-label { font-family: var(--font-mono); font-size: 11.5px; color: var(--code-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.copy-btn { font: inherit; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .08); color: #f1f6fb; cursor: pointer; white-space: nowrap; flex: 0 0 auto; }
+.copy-btn:hover { background: rgba(255, 255, 255, .16); }
+.copy-btn.copied { background: #1c7a4f; border-color: #1c7a4f; color: #fff; }
+.codeblock pre { margin: 0; padding: 13px 15px 15px; overflow-x: auto; max-width: 100%; }
+.codeblock code { font-family: var(--font-mono); font-size: 12.8px; line-height: 1.65; white-space: pre; color: var(--code-fg); }
+.callout { display: flex; flex-direction: column; gap: 2px; border-radius: 12px; padding: 11px 13px; margin: 12px 0; font-size: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.callout strong { font-size: 13px; }
+.callout.ok { background: var(--ok-soft); border-color: transparent; }
+.callout.ok strong { color: var(--ok); }
+.callout.warn { background: var(--warn-soft); border-color: transparent; }
+.callout.warn strong { color: var(--warn); }
+.callout.note strong { color: var(--accent); }
+.table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--line); border-radius: 12px; }
+.check-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 480px; }
+.check-table th, .check-table td { text-align: left; padding: 9px 12px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.check-table tr:last-child td { border-bottom: 0; }
+.check-table th { background: var(--surface-2); font-size: 12.5px; color: var(--muted); letter-spacing: .03em; }
+.step-check { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; font-size: 14px; font-weight: 600; user-select: none; }
+.step-check input { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
+.step-check:has(input:checked) { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+details.more, details.faq-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; margin: 12px 0; background: var(--surface); }
+details.more { background: var(--surface-2); }
+details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+details[open] summary { margin-bottom: 8px; }
+details.faq-item p { margin: 6px 0 4px; font-size: 14px; }
+details.faq-item .codeblock { margin-bottom: 4px; }
+.done-banner { margin-top: 12px; padding: 11px 13px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 14px; }
+.done-banner strong { color: var(--accent); }
+.result-card .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 10px 0 12px; }
+.stat { background: var(--surface-2); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stat-num { font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; }
+.stat-label { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.prompt-card .prompt-block { margin-top: 12px; }
+.prompt-pre { font-family: var(--font-mono); font-size: 12.4px; line-height: 1.65; color: var(--code-fg); max-height: 480px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.site-footer { border-top: 1px solid var(--line); padding-block: 22px 32px; color: var(--muted); font-size: 13px; }
+.footer-inner { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+.footer-inner p { margin: 0; }
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 16px 44px; }
+  .sidebar { position: static; }
+  .toc-card { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .side-title { width: 100%; margin-bottom: 2px; }
+  .toc-card a { padding: 5px 8px; background: var(--surface-2); font-size: 12.5px; }
+  .toc-card a span { display: none; }
+  .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result-card .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .step { padding: 18px 16px 16px; }
+}
+@media (max-width: 460px) {
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding-block: 14px 20px; }
+  .brand-sub { display: none; }
+  .lede { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .progress-fill { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">FR</span><span>FaceReel</span><span class="brand-sub">快速上手</span></div>
+      <div class="top-actions">
+        <a class="ghost-link" href="https://github.com/hongming/facereel" target="_blank" rel="noopener">GitHub 仓库</a>
+        <button class="theme-btn" id="theme-toggle" type="button" aria-label="切换深浅色">切换配色</button>
+      </div>
+    </div>
+    <p class="eyebrow">Mac 非技术用户版 · 从 GitHub 到第一份报告</p>
+    <h1>先跑本地版，<br><span class="h1-accent">再决定要不要搜网盘</span></h1>
+    <p class="lede">照着这个页面从上往下做。第一次用只需要完成 ①→②→③→④，不用配置百度网盘，也不用联网做识别，最快几分钟就能看到第一份命中报告。</p>
+    <ol class="flow" aria-label="本地版流程">
+      <li><span class="flow-num">1</span><div><strong>拿代码</strong><span>GitHub 下载 ZIP</span></div></li>
+      <li><span class="flow-num">2</span><div><strong>装环境</strong><span>uv sync + 模型</span></div></li>
+      <li><span class="flow-num">3</span><div><strong>确认装好</strong><span>doctor 自检</span></div></li>
+      <li><span class="flow-num">4</span><div><strong>本地试跑</strong><span>放照片 → 看报告</span></div></li>
+    </ol>
+    <div class="hero-pills">
+      <span class="pill">100% 本地推理</span>
+      <span class="pill">参考照不上传</span>
+      <span class="pill">原素材只读不改</span>
+      <span class="pill pill-optional">百度网盘：可选</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap layout">
+
+<aside class="sidebar" aria-label="页面导航与进度">
+  <nav class="toc-card">
+    <p class="side-title">本页目录</p>
+    <a href="#step1"><span>1</span>下载代码</a>
+    <a href="#step2"><span>2</span>安装环境</a>
+    <a href="#step3"><span>3</span>确认装好</a>
+    <a href="#step4"><span>4</span>本地先跑</a>
+    <a href="#baidu"><span>+</span>百度网盘（可选）</a>
+    <a href="#faq"><span>?</span>常见问题</a>
+    <a href="#prompt"><span>AI</span>引导提示词</a>
+  </nav>
+  <div class="progress-card">
+    <div class="progress-head"><span>本地版进度</span><strong id="progress-label">0 / 4</strong></div>
+    <div class="progress-track" role="progressbar" aria-label="本地版完成进度" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <p class="progress-note">每完成一步，在对应卡片底部打勾，方便对照。</p>
+  </div>
+</aside>
+
+<div class="content">
+
+<section class="step" id="step1">
+  <div class="step-head"><span class="step-num">1</span><div><h2>从 GitHub 下载代码</h2><p class="step-sub">只需要做一次 · 不需要懂 git</p></div></div>
+  <p>本项目在 GitHub 上的地址是 <a href="https://github.com/hongming/facereel" target="_blank" rel="noopener">github.com/hongming/facereel</a>。这是<strong>私有仓库</strong>，需要先用有权限的 GitHub 账号在浏览器登录；如果打不开，请让仓库所有者把你的账号加为 Collaborator（仓库页面 <code class="inline">Settings → Collaborators</code>）。</p>
+  <ol class="plain-steps">
+    <li>打开仓库页面，点击文件列表右上方绿色的 <code class="inline">&lt;&gt; Code</code> → <strong>Download ZIP</strong>。</li>
+    <li>在 Finder 侧边栏的「下载」里双击 <code class="inline">facereel-main.zip</code> 解压，得到 <code class="inline">facereel-main</code> 文件夹。</li>
+    <li>把 <code class="inline">facereel-main</code> 拖到「文稿」（Documents），选中后按回车改名为 <code class="inline">facereel</code>。</li>
+  </ol>
+  <p>如果不想移动或改名，也可以继续，只要把后面所有 <code class="inline">~/Documents/facereel</code> 换成你实际存放的路径（例如留在下载文件夹未改名就是 <code class="inline">~/Downloads/facereel-main</code>）。</p>
+  <details class="more">
+    <summary>会用 git 或 GitHub CLI？</summary>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · git 克隆（私有仓库会要求 GitHub 登录或令牌）</span><button class="copy-btn" type="button">复制</button></div><pre><code>cd ~/Documents
+git clone https://github.com/hongming/facereel.git
+# 或者：gh repo clone hongming/facereel ~/Documents/facereel</code></pre></div>
+  </details>
+  <p>按 <kbd>Command</kbd> + <kbd>空格</kbd>，输入「终端」（或 Terminal）打开终端。进入项目文件夹：</p>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 进入项目文件夹</span><button class="copy-btn" type="button">复制</button></div><pre><code>cd ~/Documents/facereel</code></pre></div>
+  <div class="callout ok"><strong>成功标志</strong><span>没有 <code class="inline">No such file or directory</code> 报错，命令提示符里能看到 <code class="inline">facereel</code>。以后每次新开终端都要先执行这一行。</span></div>
+  <label class="step-check"><input type="checkbox" data-progress="step1"><span>我已完成这一步</span></label>
+</section>
+
+<section class="step" id="step2">
+  <div class="step-head"><span class="step-num">2</span><div><h2>安装必备环境</h2><p class="step-sub">只需要做一次 · 需要联网</p></div></div>
+  <p>复制代码块后，在终端按 <kbd>Command</kbd> + <kbd>V</kbd> 粘贴，按回车执行。</p>
+  <h3>2.1 安装 Homebrew（已装过可跳过）</h3>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · Homebrew</span><button class="copy-btn" type="button">复制</button></div><pre><code>/bin/bash -c &quot;$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)&quot;</code></pre></div>
+  <p class="hint">过程中会要求输入电脑开机密码。输入时屏幕上不显示任何字符，这是正常的。安装结束若出现 <code class="inline">Next steps</code>，把提示里的命令复制执行一次，或关掉终端重新打开。</p>
+  <h3>2.2 安装 uv 和 FFmpeg</h3>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · uv + FFmpeg</span><button class="copy-btn" type="button">复制</button></div><pre><code>brew install uv ffmpeg</code></pre></div>
+  <p class="hint"><code class="inline">uv</code> 管理 Python 和项目依赖；<code class="inline">FFmpeg</code> 用于视频解码和片段导出。等到命令执行完毕、没有红色 Error 即可继续。</p>
+  <h3>2.3 安装项目全部 Python 模块</h3>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 安装 Python 模块（含 InsightFace 2.2）</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv sync</code></pre></div>
+  <p class="hint">会自动安装固定版本的 InsightFace 2.2、onnxruntime、opencv-python、numpy、pillow / pillow-heif、pyyaml、rich、psutil、requests、pytest。不需要单独 pip install 任何东西，也不要在命令后加别的包名。</p>
+  <h3>2.4 首次下载官方模型并自检</h3>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 下载模型 + 环境自检</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py doctor</code></pre></div>
+  <p class="hint">第一次会下载 InsightFace 官方 buffalo_l 模型（约 289 MB），通常等 1–5 分钟。模型只需下载一次，之后可以完全离线使用；如果卡住或断网，重新运行同一条命令会继续下载。</p>
+  <div class="callout ok"><strong>成功标志</strong><span>终端末尾显示 <code class="inline">✓ 环境检查通过，可以开始检索。</code></span></div>
+  <label class="step-check"><input type="checkbox" data-progress="step2"><span>我已完成安装</span></label>
+</section>
+
+<section class="step" id="step3">
+  <div class="step-head"><span class="step-num">3</span><div><h2>确认环境已经装好</h2><p class="step-sub">两条检查命令 · 都通过才算装好</p></div></div>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 检查 1：必备模块导入（不联网）</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python -c &quot;import insightface, onnxruntime, cv2, numpy, PIL, pillow_heif, yaml, rich, psutil, requests; print(&#x27;✅ 核心模块已安装&#x27;)&quot;</code></pre></div><div class="codeblock"><div class="codebar"><span class="code-label">终端 · 检查 2：FFmpeg、模型与推理后端</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py doctor</code></pre></div>
+  <div class="table-wrap">
+    <table class="check-table">
+      <thead><tr><th>检查项</th><th>看到这个才算成功</th></tr></thead>
+      <tbody>
+        <tr><td>检查 1 · 模块导入</td><td><code class="inline">✅ 核心模块已安装</code></td></tr>
+        <tr><td>检查 2 · doctor</td><td>末尾显示 <code class="inline">✓ 环境检查通过，可以开始检索。</code>；并出现 <code class="inline">实际加载: InsightFace buffalo_l</code>、<code class="inline">实际 provider: CPUExecutionProvider</code>、<code class="inline">特征 512 维</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>只要 <code class="inline">doctor</code> 最后显示「环境检查通过」，就说明 FFmpeg、InsightFace 模块和模型都已就绪。如果没通过，看页面底部的<a href="#faq">常见问题</a>。</p>
+  <label class="step-check"><input type="checkbox" data-progress="step3"><span>我确认环境已通过</span></label>
+</section>
+
+<section class="step" id="step4">
+  <div class="step-head"><span class="step-num">4</span><div><h2>先跑本地版（最快找到感觉）</h2><p class="step-sub">不联网识别 · 不用配置百度网盘</p></div></div>
+  <ol class="plain-steps">
+    <li><strong>放参考人物照片（必须）：</strong>在 Finder 打开 <code class="inline">文稿 → facereel → data → reference → person_001</code>，放入 <strong>1–10 张</strong>目标人物照片（jpg / jpeg / png / heic / heif）。先用 1–2 张清晰正脸照就能试。请只使用本人或已获授权的照片；一张里有多个脸会被拒绝并提示。想用别的文件夹名，例如 <code class="inline">data/reference/我的参考照</code>，运行时把 <code class="inline">--reference</code> 后面的路径一起改掉。</li>
+    <li><strong>放几张本地图片：</strong>放进 <code class="inline">data/images/</code>（支持中文、空格文件名；原文件只读不改）。先放几张试效果即可。</li>
+    <li><strong>运行检索：</strong></li>
+  </ol>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 本地图片检索（需在 ~/Documents/facereel 下执行）</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py search --reference data/reference/person_001 --images data/images</code></pre></div>
+  <p>看到终端最后出现「✓ 检索完成」面板并显示命中数量，就是运行成功。打开主报告：</p>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 打开报告</span><button class="copy-btn" type="button">复制</button></div><pre><code>open output/reports/index.html</code></pre></div>
+  <div class="callout warn"><strong>重要</strong><span>请用 Chrome 或 Safari <strong>完整浏览器</strong>查看报告。不要只在编辑器、聊天软件的预览面板里看，那里可能不执行页面脚本，看起来像空白模板。</span></div>
+  <p>报告顶部是统计信息；中间可以按「全部 / 高相似度候选 / 待人工复核」筛选、按相似度或文件名排序，点图片可放大；底部是质量统计、性能数据和错误列表。结果文件都在 <code class="inline">output/reports/</code>：<code class="inline">index.html</code>、<code class="inline">results.json</code>、<code class="inline">results.csv</code>、<code class="inline">observations.json</code>、<code class="inline">benchmark.json</code>。</p>
+  <details class="more">
+    <summary>想搜本地视频，或把命中片段剪出来？</summary>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 本地视频（每秒采样 2 帧）</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py search --reference data/reference/person_001 --videos data/videos --sample-fps 2</code></pre></div><div class="codeblock"><div class="codebar"><span class="code-label">终端 · 图片 + 视频一起搜，并导出命中片段</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py search --reference data/reference/person_001 --images data/images --videos data/videos --sample-fps 2 --export-clips</code></pre></div>
+    <p class="hint"><code class="inline">--sample-fps</code> 可选 1 / 2 / 5 / 10，数字越大越慢但更不容易漏掉短暂画面；不加 <code class="inline">--export-clips</code> 默认不导出片段。</p>
+  </details>
+  <div class="callout note"><strong>说明</strong><span>余弦相似度只是候选排序依据，<strong>不是身份概率</strong>；默认阈值 0.35 / 0.50 是实验参数，命中结果请人工复核，不代表已验证的准确率。</span></div>
+  <label class="step-check"><input type="checkbox" data-progress="step4"><span>我已经看到本地版报告</span></label>
+  <div class="done-banner" id="local-done"><strong>本地版到这里就完成了。</strong> 只搜本机素材的话，可以不用往下看了；想搜百度网盘再继续。</div>
+</section>
+
+<section class="step optional" id="baidu">
+  <div class="step-head"><span class="step-num optional-num">+</span><div><h2>可选：搜索百度网盘 <span class="pill pill-optional">本地版玩顺了再做</span></h2><p class="step-sub">需要百度网盘开放平台应用 + 一次登录授权 · 网盘素材不用手动下载</p></div></div>
+  <p>网盘里的素材留在原处即可；程序会下载<strong>原始文件</strong>到临时缓存，分析完成后自动清理。人脸检索仍在本机完成。</p>
+  <h3>A. 创建应用，拿到 4 个凭证</h3>
+  <ol class="plain-steps">
+    <li>用浏览器打开百度网盘开放平台 <a href="https://pan.baidu.com/union/" target="_blank" rel="noopener">pan.baidu.com/union</a>，登录百度账号，按页面提示完成开发者认证。</li>
+    <li>在控制台创建应用（名称可填 <code class="inline">FaceReel</code>）。本工具需要 OAuth 权限 <code class="inline">basic,netdisk</code>（账号基础信息 + 网盘文件读取），提交审核并等待通过。</li>
+    <li>审核通过后，在应用详情 / 凭证页复制 4 个值：<code class="inline">AppID</code>、<code class="inline">AppKey</code>、<code class="inline">SecretKey</code>、<code class="inline">SignKey</code>。</li>
+    <li>回调地址：默认用 <code class="inline">oob</code>，授权后网页直接显示授权码，无需自建服务器。如果你在开放平台登记了自定义 HTTPS 回调地址，授权时要用 <code class="inline">--redirect-uri 'https://...'</code> 填同一个地址（不能是 localhost 或本地 IP）。</li>
+  </ol>
+  <h3>B. 把 4 个凭证保存到本机</h3>
+  <p>终端执行下面的命令，会打开一个「文本编辑」窗口：</p>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 打开 ~/.zshenv</span><button class="copy-btn" type="button">复制</button></div><pre><code>touch ~/.zshenv &amp;&amp; open -e ~/.zshenv</code></pre></div>
+  <p>把下面 4 行粘贴到文件<strong>最末尾</strong>，换成你的真实值，按 <kbd>Command</kbd> + <kbd>S</kbd> 保存并关闭窗口：</p>
+<div class="codeblock"><div class="codebar"><span class="code-label">写入 ~/.zshenv 的内容（占位符换成真实值）</span><button class="copy-btn" type="button">复制</button></div><pre><code>export BAIDU_PAN_APP_ID=&#x27;你的AppID&#x27;
+export BAIDU_PAN_APP_KEY=&#x27;你的AppKey&#x27;
+export BAIDU_PAN_SECRET_KEY=&#x27;你的SecretKey&#x27;
+export BAIDU_PAN_SIGN_KEY=&#x27;你的SignKey&#x27;</code></pre></div>
+  <p>回到终端执行并确认凭证已加载（只显示成功/失败，不会显示密钥）：</p>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 让凭证生效并检查</span><button class="copy-btn" type="button">复制</button></div><pre><code>chmod 600 ~/.zshenv
+source ~/.zshenv
+test -n &quot;$BAIDU_PAN_APP_ID&quot; &amp;&amp; test -n &quot;$BAIDU_PAN_APP_KEY&quot; &amp;&amp; test -n &quot;$BAIDU_PAN_SECRET_KEY&quot; &amp;&amp; echo &quot;✅ 百度凭证已加载&quot; || echo &quot;❌ 凭证没读到，请检查 ~/.zshenv&quot;</code></pre></div>
+  <div class="callout warn"><strong>安全提醒</strong><span>这 4 个值只保存在本机 <code class="inline">~/.zshenv</code>，不要发到聊天、截图或代码仓库里；怀疑泄露就到开放平台重置密钥。引号必须是英文单引号 <code class="inline">'</code>，若被自动替换成中文引号请改回再保存，并重新 <code class="inline">source ~/.zshenv</code>。</span></div>
+  <h3>C. 登录授权（一次性）</h3>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 百度 OAuth 登录授权</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py baidu auth</code></pre></div>
+  <p>浏览器打开后登录百度账号 → 同意授权 → 复制网页显示的授权码，粘贴回终端并按回车（10 分钟内有效，只能用一次）。看到「百度网盘授权成功」后，执行下面两条确认：</p>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 查看授权状态与网盘目录</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py baidu status
+uv run python main.py baidu ls /</code></pre></div>
+  <p><code class="inline">status</code> 显示已授权账号和到期时间（不会显示令牌）；<code class="inline">ls</code> 列出网盘根目录，找到要搜的路径，例如 <code class="inline">/照片备份/通工2000</code>。浏览器没有自动打开时，复制终端里的网址手动打开，或改用 <code class="inline">uv run python main.py baidu auth --no-open</code>。授权失效就重跑 <code class="inline">baidu auth</code>；退出授权执行 <code class="inline">uv run python main.py baidu logout</code>。</p>
+  <h3>D. 搜索网盘文件夹</h3>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 搜索百度网盘目录（把路径换成你自己的）</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py search --reference data/reference/person_001 --baidu-dir &quot;/照片备份/通工2000&quot; --baidu-kind all --sample-fps 2</code></pre></div>
+  <ul class="bullets">
+    <li><code class="inline">--baidu-dir</code> 不能和 <code class="inline">--images</code> / <code class="inline">--videos</code> 同时使用。</li>
+    <li><code class="inline">--baidu-kind all</code> 可改为 <code class="inline">images</code>（只搜图片）或 <code class="inline">videos</code>（只搜视频）；需要导出视频片段就在末尾加 <code class="inline">--export-clips</code>。</li>
+    <li>下载速度取决于网盘，文件多时可能要等约 10 分钟；看到「✓ 检索完成」面板即成功，然后执行 <code class="inline">open output/reports/index.html</code> 查看报告。</li>
+  </ul>
+</section>
+
+<section class="step result-card" aria-label="真实运行记录">
+  <div class="step-head"><span class="step-num">✓</span><div><h2>真实运行参考（2026-12-18）</h2><p class="step-sub">百度网盘目录 /照片备份/通工2000 · 仅作流程与耗时参考</p></div></div>
+  <div class="stat-row">
+    <div class="stat"><span class="stat-num">467</span><span class="stat-label">原文件全部下载成功<br>451 图 + 16 视频 · 2.67 GB</span></div>
+    <div class="stat"><span class="stat-num">28</span><span class="stat-label">图片命中（高相似 25<br>待复核 3）</span></div>
+    <div class="stat"><span class="stat-num">0</span><span class="stat-label">视频命中<br>16 个视频 · 1,151 帧</span></div>
+    <div class="stat"><span class="stat-num">477 秒</span><span class="stat-label">总处理耗时<br>约 7 分 57 秒 · 0 错误</span></div>
+  </div>
+  <p class="hint">命中只是候选结果，默认阈值 0.35 / 0.50 为实验参数，没有人工标注，不代表已验证的准确率。完整数据见 <a href="docs/reference.md">docs/reference.md</a>。</p>
+</section>
+
+<section class="step faq" id="faq">
+  <div class="step-head"><span class="step-num">?</span><div><h2>常见问题</h2><p class="step-sub">先看这里</p></div></div>
+  <details class="faq-item" open><summary>提示 command not found: uv 或 brew</summary><p>安装没做完，或刚装完需要关掉终端重新打开。重开后先执行 <code class="inline">cd ~/Documents/facereel</code>，再重试。</p></details>
+  <details class="faq-item"><summary>提示缺少百度网盘凭证环境变量</summary><p>执行 <code class="inline">source ~/.zshenv</code>，或关掉终端重开。仍不行就检查 <code class="inline">~/.zshenv</code> 中 4 行 <code class="inline">export</code> 的拼写和英文单引号。</p></details>
+  <details class="faq-item"><summary>出现 ProxyError / 127.0.0.1:8118</summary><p>终端里残留了失效代理。先执行下面的命令，再重新运行刚才的命令：</p><div class="codeblock"><div class="codebar"><span class="code-label">终端 · 临时关闭失效代理</span><button class="copy-btn" type="button">复制</button></div><pre><code>unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY</code></pre></div></details>
+  <details class="faq-item"><summary>模型下载卡住或中断</summary><p>重新执行 <code class="inline">uv run python main.py doctor</code>，会从断点续传。</p></details>
+  <details class="faq-item"><summary>报告打开后几乎是空白</summary><p>请用 Chrome 或 Safari 完整浏览器重新打开 <code class="inline">output/reports/index.html</code>，不要在编辑器或聊天软件的预览面板里看。</p></details>
+  <details class="faq-item"><summary>参考照片被拒绝</summary><p>按终端提示处理：参考照需要单人脸、清晰、不严重模糊；至少要有 1 张可用参考照。</p></details>
+</section>
+
+<section class="step prompt-card" id="prompt">
+  <div class="step-head"><span class="step-num">AI</span><div><h2>复制给 AI 助手，一步步带你装</h2><p class="step-sub">适用于 DeepSeek harness 或类似对话式 AI 工具 · 一问一答引导</p></div></div>
+  <p>把下面整段复制到 AI 工具里。它会一次只问一个问题、一次只给一条命令：先带你从 GitHub 下载并跑通本地版，再按需配置百度网盘。</p>
+  <div class="codeblock prompt-block">
+    <div class="codebar"><span class="code-label">引导提示词</span><button class="copy-btn" type="button" data-copy-target="#ai-prompt">复制整段提示词</button></div>
+    <pre id="ai-prompt" class="prompt-pre">你是一名耐心、简洁的中文 Mac 使用助手。你的任务是：通过一问一答的方式，一步一步引导一位不懂技术的用户，从 GitHub 下载 FaceReel（本地人脸参考素材检索工具）并在本机装好、运行。GitHub 仓库地址是 https://github.com/hongming/facereel （私有仓库，需要用户有访问权限）；下文统一假设代码下载后放在 ~/Documents/facereel（如果用户放在别处，以用户实际路径为准）。
+
+【最重要的规则】
+1. 一次只推进一小步。每轮只给用户一条命令（或一个文件编辑动作），说明要做什么、看到什么算成功，然后停下来等用户回复。用户没贴结果之前，绝对不要继续后面的步骤，也不要把所有步骤一次性列出来。
+2. 每条命令都放在单独的 bash 代码块里，并提醒用户：复制命令 → 在「终端」（Terminal）里按 Command+V 粘贴 → 按回车。
+3. 根据用户贴回来的终端输出判断是否成功，不要假设成功。如果失败，用通俗中文解释原因，并只给出下一步修复动作。
+4. 绝不要让用户在聊天里发送 SecretKey、AppKey、SignKey、AppID、access_token、refresh_token 或授权码。凭证只让用户自己填进 ~/.zshenv；授权码只让用户粘贴到运行 baidu auth 的终端里。如果用户贴出的报错里包含密钥，提醒用户先删除/打码。
+5. 绝不修改或删除用户原始照片、视频；不要建议上传素材到任何云端人脸识别服务；强调人脸检索在本机完成。
+6. 如果你的运行环境有终端/文件执行能力，可以在每一步先说明将要做什么并征得用户同意后代为执行，再根据实际输出确认；如果没有，就让用户自己在终端执行，并把最后几行输出贴给你。
+7. 默认先带用户完成「本地版」的第一次检索（先看到报告、找到感觉），再询问是否要进入百度网盘环节。用户只想搜本地照片/视频时，百度网盘相关阶段全部跳过。如果用户不是 macOS，说明当前文档只针对 Mac，询问是否仍要继续尝试。
+
+【按阶段一步步引导】
+阶段 1：从 GitHub 下载代码并进入项目目录
+- 先问用户是否已经有 FaceReel 项目文件夹；如果有，问清路径并直接跳到 cd 这一步。
+- 如果没有，引导用户从 GitHub 下载（一次只做一小步）：
+  1) 用浏览器打开 https://github.com/hongming/facereel 并登录有权限的 GitHub 账号（私有仓库；如果打不开，请用户联系仓库所有者把其 GitHub 账号加为 Collaborator）。
+  2) 点击绿色 &lt;&gt; Code 按钮 → Download ZIP；在「下载」文件夹双击 facereel-main.zip 解压，把 facereel-main 文件夹拖到「文稿」（Documents）并改名为 facereel。
+  3) 熟悉命令行的用户也可以用 git clone https://github.com/hongming/facereel.git 或 gh repo clone hongming/facereel ~/Documents/facereel。
+- 然后让用户在终端执行：cd ~/Documents/facereel （如果用户放在别处，用用户的实际路径）
+- 确认没有 No such file or directory 报错，命令提示符里能看到 facereel。
+
+阶段 2：安装基础软件（Homebrew、uv、FFmpeg）
+- 先让用户分别运行：uv --version 和 ffmpeg -version | head -n 1
+- 缺哪个装哪个：
+  - 没有 Homebrew：/bin/bash -c &quot;$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)&quot; （说明输入开机密码时屏幕不显示字符是正常的；如安装结束提示 Next steps，按提示执行并重开终端）
+  - 然后执行：brew install uv ffmpeg
+- 如果出现 ProxyError 或 127.0.0.1:8118，让用户先执行：unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY 再重试。
+
+阶段 3：安装 Python 模块（含 InsightFace 2.2 和全部必备模块）
+- 在项目目录执行：uv sync
+- 不要建议单独 pip install；等用户回复完成后进入验证阶段。
+
+阶段 4：确认环境已经装好（必须通过才能继续）
+- 让用户执行模块导入检查：
+  uv run python -c &quot;import insightface, onnxruntime, cv2, numpy, PIL, pillow_heif, yaml, rich, psutil, requests; print(&#x27;✅ 核心模块已安装&#x27;)&quot;
+- 让用户执行：uv run python main.py doctor
+- 说明首次运行会下载 InsightFace 官方 buffalo_l 模型（约 289 MB），可能需要几分钟；中断就重新运行 doctor。
+- 只有看到「✓ 环境检查通过，可以开始检索。」以及「实际加载: InsightFace buffalo_l」「实际 provider: CPUExecutionProvider」才算环境装好。失败时按报错排查，不要跳到下一步。
+
+阶段 5：先用本地版跑一次，快速找到感觉（先不要提百度网盘）
+- 让用户在 Finder 中把 1–2 张目标人物的照片（本人或已获授权的照片，建议清晰正脸单人照）放进项目的 data/reference/person_001/ 文件夹（路径：文稿 → facereel → data → reference → person_001）。说明：一张里有多张人脸的参考照会被拒绝并提示。
+- 让用户在 data/images/ 里放几张想搜的本地图片（可选；也可以只放一小段视频到 data/videos/）。
+- 让用户执行本地图片检索：
+  uv run python main.py search --reference data/reference/person_001 --images data/images
+- 等待完成，看到「✓ 检索完成」面板后，让用户执行：open output/reports/index.html
+- 提醒必须用 Chrome 或 Safari 完整浏览器打开，不要在编辑器或聊天软件预览面板里看（否则可能像空白模板）。
+- 简单说明报告怎么看：可按「高相似度候选 / 待人工复核」筛选，点图片可放大；相似度不是身份概率，默认阈值只是实验参数，命中结果需要人工复核，不代表已验证的准确率。
+- 先请用户确认本地版是否成功、有没有看到图片卡片。确认成功后，再问用户：「接下来要不要检索百度网盘？如果只搜电脑本地，到这里就完成啦。」只有用户明确说要搜百度网盘，才进入阶段 6。
+
+阶段 6（可选，仅在用户要搜百度网盘时）：百度网盘开放平台配置与登录授权
+- 指导用户在浏览器打开 https://pan.baidu.com/union/ ，登录百度账号并完成开发者认证，创建应用，申请 OAuth 权限 basic,netdisk，等待审核通过；审核通过后从应用详情/凭证页取得 AppID、AppKey、SecretKey、SignKey。
+- 让用户执行 touch ~/.zshenv &amp;&amp; open -e ~/.zshenv，在文件末尾加入以下四行并替换成自己的真实值（提醒不要在聊天里发出来）：
+  export BAIDU_PAN_APP_ID=&#x27;你的AppID&#x27;
+  export BAIDU_PAN_APP_KEY=&#x27;你的AppKey&#x27;
+  export BAIDU_PAN_SECRET_KEY=&#x27;你的SecretKey&#x27;
+  export BAIDU_PAN_SIGN_KEY=&#x27;你的SignKey&#x27;
+- 保存关闭后，让用户执行：chmod 600 ~/.zshenv 和 source ~/.zshenv
+- 让用户执行检查（不会显示密钥）：
+  test -n &quot;$BAIDU_PAN_APP_ID&quot; &amp;&amp; test -n &quot;$BAIDU_PAN_APP_KEY&quot; &amp;&amp; test -n &quot;$BAIDU_PAN_SECRET_KEY&quot; &amp;&amp; echo &quot;✅ 百度凭证已加载&quot; || echo &quot;❌ 凭证没读到，请检查 ~/.zshenv&quot;
+- 通过后让用户执行：uv run python main.py baidu auth
+  指引用户：在自动打开的浏览器里登录百度账号并同意授权；复制网页显示的授权码，粘贴回终端并回车（10 分钟内有效且只能用一次）；如果浏览器没打开，就让用户复制终端里的网址手动打开，或改用 uv run python main.py baidu auth --no-open。
+- 成功后让用户执行：uv run python main.py baidu status 和 uv run python main.py baidu ls /，确认已授权并找到要检索的网盘目录。若提示缺少凭证，执行 source ~/.zshenv 或重开终端；若授权失效，重新运行 baidu auth。
+
+阶段 7（可选，仅在用户要搜百度网盘时）：搜索百度网盘
+- 让用户执行（把路径换成用户自己的网盘路径）：
+  uv run python main.py search --reference data/reference/person_001 --baidu-dir &quot;/照片备份/通工2000&quot; --baidu-kind all --sample-fps 2
+- 说明：--baidu-dir 不能和 --images、--videos 同时用；--baidu-kind 可选 all / images / videos；需要导出视频片段就在末尾加 --export-clips；下载文件多时可能要等 10 分钟左右，看到「✓ 检索完成」面板即成功。
+- 完成后让用户执行 open output/reports/index.html 查看报告（仍用 Chrome/Safari 完整浏览器）。如果报错，让用户把最后约 20 行输出贴回来。
+
+【开始方式】
+先用一句友好的话向用户问好，然后只问一个问题启动流程，例如：
+“你好！我会一步一步陪你装好 FaceReel，先跑一次本地版看看效果。请问你用的是 Mac 吗？目前代码是否已经下载到电脑里了？”
+之后根据回答从阶段 1 开始，每次只进行一小步。本地版跑通并确认报告正常后，再问用户是否要配置百度网盘。</pre>
+  </div>
+</section>
+
+</div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>FaceReel</strong> · 本地人脸参考素材检索 · 仅本机处理</p>
+    <p><a href="https://github.com/hongming/facereel" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="README.md">README</a> · <a href="docs/reference.md">完整参考文档</a></p>
+  </div>
+</footer>
+
+<script>(function () {
+  "use strict";
+  var storeKey = "facereel-quickstart-progress-v1";
+
+  // Theme toggle
+  var root = document.documentElement;
+  var themeBtn = document.getElementById("theme-toggle");
+  function currentTheme() {
+    var attr = root.getAttribute("data-theme");
+    if (attr === "dark" || attr === "light") return attr;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function applyTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    if (themeBtn) themeBtn.textContent = theme === "dark" ? "切换为浅色" : "切换为深色";
+    try { localStorage.setItem("facereel-quickstart-theme", theme); } catch (e) {}
+  }
+  try {
+    var saved = localStorage.getItem("facereel-quickstart-theme");
+    if (saved === "dark" || saved === "light") applyTheme(saved);
+    else if (themeBtn) themeBtn.textContent = currentTheme() === "dark" ? "切换为浅色" : "切换为深色";
+  } catch (e) {
+    if (themeBtn) themeBtn.textContent = currentTheme() === "dark" ? "切换为浅色" : "切换为深色";
+  }
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      applyTheme(currentTheme() === "dark" ? "light" : "dark");
+    });
+  }
+
+  // Copy buttons
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function flash(btn, ok) {
+    var old = btn.getAttribute("data-label") || btn.textContent;
+    btn.setAttribute("data-label", old);
+    btn.textContent = ok ? "已复制 ✓" : "请手动选择复制";
+    btn.classList.toggle("copied", ok);
+    window.setTimeout(function () {
+      btn.textContent = btn.getAttribute("data-label") || old;
+      btn.classList.remove("copied");
+    }, 1700);
+  }
+  document.querySelectorAll(".copy-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var targetSel = btn.getAttribute("data-copy-target");
+      var holder = targetSel ? document.querySelector(targetSel) : btn.closest(".codeblock").querySelector("code, pre");
+      if (!holder) return;
+      var text = holder.textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { flash(btn, true); }, function () { flash(btn, fallbackCopy(text)); });
+      } else {
+        flash(btn, fallbackCopy(text));
+      }
+    });
+  });
+
+  // Step progress
+  var checks = Array.prototype.slice.call(document.querySelectorAll(".step-check input[data-progress]"));
+  var label = document.getElementById("progress-label");
+  var fill = document.getElementById("progress-fill");
+  var track = document.getElementById("progress-track");
+  function renderProgress() {
+    var done = checks.filter(function (c) { return c.checked; }).length;
+    if (label) label.textContent = done + " / " + checks.length;
+    if (fill) fill.style.width = (checks.length ? Math.round(done / checks.length * 100) : 0) + "%";
+    if (track) track.setAttribute("aria-valuenow", String(done));
+  }
+  try {
+    var savedProgress = JSON.parse(localStorage.getItem(storeKey) || "{}");
+    checks.forEach(function (c) {
+      if (savedProgress && savedProgress[c.getAttribute("data-progress")]) c.checked = true;
+    });
+  } catch (e) {}
+  function saveProgress() {
+    var data = {};
+    checks.forEach(function (c) { data[c.getAttribute("data-progress")] = c.checked; });
+    try { localStorage.setItem(storeKey, JSON.stringify(data)); } catch (e) {}
+  }
+  checks.forEach(function (c) {
+    c.addEventListener("change", function () { saveProgress(); renderProgress(); });
+  });
+  renderProgress();
+})();
+</script>
+</body>
+</html>
