@@ -14,7 +14,7 @@ FaceReel 是一个**完全本地运行**的离线工具：你提供 1–10 张**
 
 ## 0. 一步一步照着做（Mac 非技术用户版）
 
-> 这一节只做四件事：**① 安装 → ② 确认装好 → ③ 配置百度网盘（可选）→ ④ 运行检索**。每一步都写了「做什么」和「看到什么算成功」。
+> **建议顺序：① 安装 → ② 确认装好 → ③ 先跑一次本地版（最快找到感觉）→ ④ 百度网盘配置与授权（可选）→ ⑤ 搜索百度网盘。**
 >
 > 下面所有命令都在「终端」里执行：复制整行命令 → 在终端按 `Command + V` 粘贴 → 按回车。
 > 只有安装依赖、首次下载模型和首次百度授权需要联网；真正的人脸检索都在本机完成，照片和视频不会上传到云端。
@@ -114,9 +114,66 @@ uv run python main.py doctor
 
 只要 `doctor` 最后显示「环境检查通过」，就说明 FFmpeg、InsightFace 模块和模型都已就绪，可以开始使用。如果不通过，请看第 ⑥ 部分常见问题。
 
-### ③ 百度网盘开放平台配置与登录授权（只搜百度网盘时需要）
+### ③ 先用本地照片跑一次（先看效果，最快找到感觉）
 
-**如果只搜电脑本地的图片/视频，可以跳过这一整步**，直接看 ④。要搜百度网盘，按下面 A → B → C 做一次即可。
+不需要配置百度网盘，也不需要联网；放几张本地照片就能马上看到报告。
+
+**1. 放参考人物照片（必须）**
+
+在 Finder 里打开项目里的 `data/reference/person_001/` 文件夹（路径是「文稿 → facereel → data → reference → person_001」），放入 1–10 张目标人物的照片（`jpg / jpeg / png / heic / heif`）。
+
+- 先用 1–2 张清晰正脸照就可以试；请只使用本人或已获得明确授权的照片。
+- 一张照片里有多张人脸时程序会拒绝该张并提示，不会自动挑选最大人脸。
+- 想用别的文件夹名也可以，比如 `data/reference/我的参考照`，运行时把命令里 `--reference` 后面的路径一起改掉即可。
+
+**2. 放几张本地待检索素材（可选）**
+
+- 图片放进 `data/images/`；
+- 视频放进 `data/videos/`（`mp4 / mov / m4v`）；
+- 支持中文和空格文件名；原始文件只读，不会被修改或删除。
+- 先放几张图片或一小段视频试效果即可，不用一次放很多。
+
+**3. 运行本地检索（复制即用）**
+
+> 先确认终端在项目文件夹里；如果换了新终端，先执行 `cd ~/Documents/facereel`。
+
+```bash
+# 例子 1：只搜电脑里的图片（最快，通常几秒到几十秒）
+uv run python main.py search --reference data/reference/person_001 --images data/images
+```
+
+```bash
+# 例子 2：只搜电脑里的视频（每秒分析 2 帧）
+uv run python main.py search --reference data/reference/person_001 --videos data/videos --sample-fps 2
+
+# 例子 3：图片 + 视频一起搜，并把命中的视频片段剪出来
+uv run python main.py search --reference data/reference/person_001 --images data/images --videos data/videos --sample-fps 2 --export-clips
+```
+
+- `--reference`：参考人物照片文件夹（必填）
+- `--images`：要检索的本地图片文件夹
+- `--videos`：要检索的本地视频文件夹
+- `--sample-fps 2`：视频每秒取 2 帧分析（可选 `1` / `2` / `5` / `10`）
+- `--export-clips`：把命中的视频片段剪出来（可选，默认不导出）
+
+**4. 打开报告看效果**
+
+看到终端最后出现「✓ 检索完成」面板并显示命中数量，就是运行成功。回到终端执行：
+
+```bash
+open output/reports/index.html
+```
+
+- **重要**：请用 Chrome 或 Safari 完整浏览器查看（`open` 会用默认浏览器打开）。不要只在编辑器或聊天软件的预览面板里看，那里可能不执行页面脚本，看起来像空白模板。
+- 报告顶部是统计信息；中间可以按「全部 / 高相似度候选 / 待人工复核」筛选、按相似度或文件名排序，点图片可放大；底部有质量统计、性能数据和错误列表。
+- 结果文件都在 `output/reports/`：`index.html`（主报告）、`results.json`、`results.csv`（可用 Excel 打开）、`observations.json`、`benchmark.json`。
+- 说明：相似度只是候选排序依据，**不是身份概率**；默认阈值是实验参数，命中结果请人工复核，不代表已验证的准确率。
+
+本地版玩顺了，确认想搜百度网盘时再继续看 ④ 和 ⑤；只搜本地的话可以直接跳到 ⑥ 常见问题。
+
+### ④ 百度网盘开放平台配置与登录授权（可选，想搜网盘时再做）
+
+**如果只搜电脑本地的图片/视频，整步都可以跳过。** 想搜百度网盘，按下面 A → B → C 做一次即可。网盘里的素材不用手动下载，留在网盘里即可；程序会下载原始文件到临时缓存，分析完成后自动清理。
 
 **A. 创建应用，拿到 4 个凭证**
 
@@ -185,46 +242,12 @@ uv run python main.py baidu ls /
 - 如果浏览器没有自动打开：复制终端里的网址手动打开，或先执行 `uv run python main.py baidu auth --no-open`。
 - 如果提示授权失效，重新执行 `uv run python main.py baidu auth`；想退出授权执行 `uv run python main.py baidu logout`。
 
-### ④ 准备参考照片和素材
+### ⑤ 搜索百度网盘（例子）
 
-1. **参考人物照片（必须）**：在 Finder 里打开项目里的 `data/reference/person_001/` 文件夹（路径是「文稿 → facereel → data → reference → person_001」），放入 1–10 张目标人物的照片（`jpg / jpeg / png / heic / heif`）。
-   - 请只使用本人或已获得明确授权的照片。
-   - 建议使用清晰、正脸、单人照片；一张照片里有多张人脸时程序会拒绝该张并提示，不会自动挑选最大人脸。
-   - 可以用别的文件夹名，比如 `data/reference/我的参考照`，运行时把下面命令里 `--reference` 后面的路径一起改掉即可。
-2. **电脑本地的待检索素材（只搜本地时需要）**：
-   - 图片放进 `data/images/`；
-   - 视频放进 `data/videos/`（`mp4 / mov / m4v`）；
-   - 支持中文和空格文件名；原始文件只读，不会被修改或删除。
-3. **百度网盘素材（只搜百度网盘时需要）**：不用手动下载，留在网盘里即可；程序会下载原始文件到临时缓存，分析完成后自动清理。
-
-### ⑤ 运行命令（复制即用）
-
-> 先确认终端在项目文件夹里；如果换了新终端，先执行 `cd ~/Documents/facereel`（项目放在别处就换成你的实际路径）。
-
-**例子 1：只搜电脑里的图片**
+完成上面的授权后，仍然使用电脑本地的参考照片，去搜网盘里的文件夹：
 
 ```bash
-uv run python main.py search --reference data/reference/person_001 --images data/images
-```
-
-- `--reference`：参考人物照片文件夹（必填）
-- `--images`：要检索的本地图片文件夹
-
-**例子 2：只搜电脑里的视频（每秒分析 2 帧）**
-
-```bash
-uv run python main.py search --reference data/reference/person_001 --videos data/videos --sample-fps 2
-```
-
-**例子 3：图片 + 视频一起搜，并把命中的视频片段剪出来**
-
-```bash
-uv run python main.py search --reference data/reference/person_001 --images data/images --videos data/videos --sample-fps 2 --export-clips
-```
-
-**例子 4：搜索百度网盘文件夹（把网盘路径换成你自己的）**
-
-```bash
+# 例子 4：搜索百度网盘文件夹（把网盘路径换成你自己的）
 uv run python main.py search --reference data/reference/person_001 --baidu-dir "/照片备份/通工2000" --baidu-kind all --sample-fps 2
 ```
 
@@ -232,9 +255,11 @@ uv run python main.py search --reference data/reference/person_001 --baidu-dir "
 - `--baidu-dir`：要检索的百度网盘文件夹路径（用 `baidu ls` 可以查看）；**不能**和 `--images` / `--videos` 同时使用
 - `--baidu-kind all`：同时搜图片和视频；只搜图片改成 `--baidu-kind images`，只搜视频改成 `--baidu-kind videos`
 - `--sample-fps 2`：视频每秒取 2 帧分析（可选 `1` / `2` / `5` / `10`；数字越大越慢，但更不容易漏掉一闪而过的画面）
-- 需要导出视频片段时，在命令末尾再加 `--export-clips`
+- 需要把命中的视频片段剪出来时，在命令末尾再加 `--export-clips`
+- 百度网盘要看下载速度，文件多时可能要等 10 分钟左右，请耐心等待；最后出现「✓ 检索完成」面板即成功。
+- 打开报告仍是同一条命令：`open output/reports/index.html`（用 Chrome/Safari 完整浏览器查看）。
 
-**常用参数速查**
+**常用参数速查（本地和网盘通用）**
 
 | 参数 | 中文意思 | 例子 |
 |---|---|---|
@@ -245,22 +270,7 @@ uv run python main.py search --reference data/reference/person_001 --baidu-dir "
 | `--baidu-kind` | 网盘里搜什么：`all` / `images` / `videos` | `--baidu-kind all` |
 | `--sample-fps` | 视频每秒分析几帧 | `--sample-fps 2` |
 | `--export-clips` | 导出命中的视频片段（可选，默认不导出） | 加在命令末尾 |
-| `--output` | 结果保存到别的文件夹（可选） | `--output output_2026-12-18` |
-
-**怎么知道跑完了、去哪里看结果**
-
-- 运行时终端会显示进度。百度网盘要看下载速度，文件多时可能要等 10 分钟左右，请耐心等待。
-- 最后出现「✓ 检索完成」面板并显示命中数量，就是运行成功。
-- 打开主报告（在终端执行）：
-
-```bash
-open output/reports/index.html
-```
-
-- **重要**：请用 Chrome 或 Safari 完整浏览器查看（`open` 会用默认浏览器打开）。不要只在编辑器或聊天软件的预览面板里看，那里可能不执行页面脚本，看起来像空白模板。
-- 报告顶部是统计信息；中间可以按「全部 / 高相似度候选 / 待人工复核」筛选、按相似度或文件名排序，点图片可放大；底部有质量统计、性能数据和错误列表。
-- 结果文件都在 `output/reports/`：`index.html`（主报告）、`results.json`、`results.csv`（可用 Excel 打开）、`observations.json`、`benchmark.json`。
-- 说明：相似度只是候选排序依据，**不是身份概率**；默认阈值是实验参数，命中结果请人工复核，不代表已验证的准确率。
+| `--output` | 结果保存到别的文件夹（可选，默认 `output/`） | `--output output_2026-12-18` |
 
 **其他常用命令**
 
@@ -604,7 +614,7 @@ uv run pytest -q -m real_models        # 真实 buffalo_l 加载/推理冒烟（
 4. 绝不要让用户在聊天里发送 SecretKey、AppKey、SignKey、AppID、access_token、refresh_token 或授权码。凭证只让用户自己填进 ~/.zshenv；授权码只让用户粘贴到运行 baidu auth 的终端里。如果用户贴出的报错里包含密钥，提醒用户先删除/打码。
 5. 绝不修改或删除用户原始照片、视频；不要建议上传素材到任何云端人脸识别服务；强调人脸检索在本机完成。
 6. 如果你的运行环境有终端/文件执行能力，可以在每一步先说明将要做什么并征得用户同意后代为执行，再根据实际输出确认；如果没有，就让用户自己在终端执行，并把最后几行输出贴给你。
-7. 用户只想搜本地照片/视频时，跳过百度网盘配置即可。如果用户不是 macOS，说明当前文档只针对 Mac，询问是否仍要继续尝试。
+7. 默认先带用户完成「本地版」的第一次检索（先看到报告、找到感觉），再询问是否要进入百度网盘环节。用户只想搜本地照片/视频时，百度网盘相关阶段全部跳过。如果用户不是 macOS，说明当前文档只针对 Mac，询问是否仍要继续尝试。
 
 【按阶段一步步引导】
 阶段 1：从 GitHub 下载代码并进入项目目录
@@ -634,8 +644,17 @@ uv run pytest -q -m real_models        # 真实 buffalo_l 加载/推理冒烟（
 - 说明首次运行会下载 InsightFace 官方 buffalo_l 模型（约 289 MB），可能需要几分钟；中断就重新运行 doctor。
 - 只有看到「✓ 环境检查通过，可以开始检索。」以及「实际加载: InsightFace buffalo_l」「实际 provider: CPUExecutionProvider」才算环境装好。失败时按报错排查，不要跳到下一步。
 
-阶段 5（可选，仅在用户要搜百度网盘时）：百度网盘开放平台配置与登录授权
-- 先问用户：是否要检索百度网盘？只搜电脑里的照片/视频就跳过本阶段。
+阶段 5：先用本地版跑一次，快速找到感觉（先不要提百度网盘）
+- 让用户在 Finder 中把 1–2 张目标人物的照片（本人或已获授权的照片，建议清晰正脸单人照）放进项目的 data/reference/person_001/ 文件夹（路径：文稿 → facereel → data → reference → person_001）。说明：一张里有多张人脸的参考照会被拒绝并提示。
+- 让用户在 data/images/ 里放几张想搜的本地图片（可选；也可以只放一小段视频到 data/videos/）。
+- 让用户执行本地图片检索：
+  uv run python main.py search --reference data/reference/person_001 --images data/images
+- 等待完成，看到「✓ 检索完成」面板后，让用户执行：open output/reports/index.html
+- 提醒必须用 Chrome 或 Safari 完整浏览器打开，不要在编辑器或聊天软件预览面板里看（否则可能像空白模板）。
+- 简单说明报告怎么看：可按「高相似度候选 / 待人工复核」筛选，点图片可放大；相似度不是身份概率，默认阈值只是实验参数，命中结果需要人工复核，不代表已验证的准确率。
+- 先请用户确认本地版是否成功、有没有看到图片卡片。确认成功后，再问用户：「接下来要不要检索百度网盘？如果只搜电脑本地，到这里就完成啦。」只有用户明确说要搜百度网盘，才进入阶段 6。
+
+阶段 6（可选，仅在用户要搜百度网盘时）：百度网盘开放平台配置与登录授权
 - 指导用户在浏览器打开 https://pan.baidu.com/union/ ，登录百度账号并完成开发者认证，创建应用，申请 OAuth 权限 basic,netdisk，等待审核通过；审核通过后从应用详情/凭证页取得 AppID、AppKey、SecretKey、SignKey。
 - 让用户执行 touch ~/.zshenv && open -e ~/.zshenv，在文件末尾加入以下四行并替换成自己的真实值（提醒不要在聊天里发出来）：
   export BAIDU_PAN_APP_ID='你的AppID'
@@ -649,26 +668,14 @@ uv run pytest -q -m real_models        # 真实 buffalo_l 加载/推理冒烟（
   指引用户：在自动打开的浏览器里登录百度账号并同意授权；复制网页显示的授权码，粘贴回终端并回车（10 分钟内有效且只能用一次）；如果浏览器没打开，就让用户复制终端里的网址手动打开，或改用 uv run python main.py baidu auth --no-open。
 - 成功后让用户执行：uv run python main.py baidu status 和 uv run python main.py baidu ls /，确认已授权并找到要检索的网盘目录。若提示缺少凭证，执行 source ~/.zshenv 或重开终端；若授权失效，重新运行 baidu auth。
 
-阶段 6：准备参考照片
-- 让用户在 Finder 中把 1–10 张目标人物的照片（本人或已获授权的照片，建议清晰正脸单人照）放进项目的 data/reference/person_001/ 文件夹。说明：一张里有多张人脸的参考照会被拒绝并提示。
-- 如果要搜本地素材：图片放进 data/images/，视频放进 data/videos/。如果搜百度网盘，不需要手动下载素材。
-
-阶段 7：运行检索（根据用户需求只选一条命令）
-- 百度网盘目录（把路径换成用户自己的网盘路径）：
+阶段 7（可选，仅在用户要搜百度网盘时）：搜索百度网盘
+- 让用户执行（把路径换成用户自己的网盘路径）：
   uv run python main.py search --reference data/reference/person_001 --baidu-dir "/照片备份/通工2000" --baidu-kind all --sample-fps 2
-- 本地图片：
-  uv run python main.py search --reference data/reference/person_001 --images data/images
-- 本地图片 + 视频并导出命中片段：
-  uv run python main.py search --reference data/reference/person_001 --images data/images --videos data/videos --sample-fps 2 --export-clips
-- 提醒用户：--baidu-dir 不能和 --images、--videos 同时用；运行可能要等几分钟到十几分钟（取决于网盘下载速度）；看到「✓ 检索完成」面板即成功。如果报错，让用户把最后约 20 行输出贴回来。
-
-阶段 8：打开报告
-- 让用户执行：open output/reports/index.html
-- 提醒必须用 Chrome 或 Safari 完整浏览器打开，不要在编辑器或聊天软件预览面板里看（否则可能像空白模板）。
-- 说明报告可按「高相似度候选 / 待人工复核」筛选；相似度不是身份概率，默认阈值只是实验参数，命中结果需要人工复核，不代表已验证的准确率。
+- 说明：--baidu-dir 不能和 --images、--videos 同时用；--baidu-kind 可选 all / images / videos；需要导出视频片段就在末尾加 --export-clips；下载文件多时可能要等 10 分钟左右，看到「✓ 检索完成」面板即成功。
+- 完成后让用户执行 open output/reports/index.html 查看报告（仍用 Chrome/Safari 完整浏览器）。如果报错，让用户把最后约 20 行输出贴回来。
 
 【开始方式】
 先用一句友好的话向用户问好，然后只问一个问题启动流程，例如：
-“你好！我会一步一步陪你装好 FaceReel。请问你用的是 Mac 吗？这次你是只想搜电脑本地的照片/视频，还是也要搜百度网盘？”
-之后根据用户的回答，从对应阶段开始，每次只进行一小步。
+“你好！我会一步一步陪你装好 FaceReel，先跑一次本地版看看效果。请问你用的是 Mac 吗？目前代码是否已经下载到电脑里了？”
+之后根据回答从阶段 1 开始，每次只进行一小步。本地版跑通并确认报告正常后，再问用户是否要配置百度网盘。
 ````
