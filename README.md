@@ -21,17 +21,39 @@ FaceReel 是一个**完全本地运行**的离线工具：你提供 1–10 张**
 
 ### ① 安装命令（只做一次）
 
-**1. 打开终端，进入项目文件夹**
+**1. 从 GitHub 获取代码（只需一次）**
+
+本项目在 GitHub 上的地址是：<https://github.com/hongming/facereel>。这是一个**私有仓库**，需要先用有权限的 GitHub 账号在浏览器里登录；如果打不开，请让仓库所有者把你的 GitHub 账号加为协作者（仓库页面 `Settings → Collaborators`）。
+
+推荐用「下载 ZIP」，不需要懂 git：
+
+1. 用浏览器打开上面的 GitHub 地址并登录，点击文件列表右上方绿色的 `<> Code` 按钮，选择 `Download ZIP`。
+2. 下载完成后，在 Finder 侧边栏的「下载」里找到 `facereel-main.zip`，**双击解压**，得到 `facereel-main` 文件夹。
+3. 把这个文件夹拖到「文稿」（Documents）里，选中它按回车，改名为 `facereel`。
+   - 如果没有改名或移动到别处，也可以继续，只要把后面所有 `~/Documents/facereel` 换成你实际存放的文件夹路径（例如留在下载文件夹且没改名，就是 `~/Downloads/facereel-main`）。
+
+> 熟悉命令行的用户也可以用 git 克隆（私有仓库会要求 GitHub 登录或令牌）：
+>
+> ```bash
+> cd ~/Documents
+> git clone https://github.com/hongming/facereel.git
+> ```
+>
+> 如果装过 GitHub CLI，也可以直接执行：`gh repo clone hongming/facereel ~/Documents/facereel`。
+
+**2. 打开终端，进入项目文件夹**
 
 按 `Command + 空格`，输入 `终端`（或 `Terminal`），按回车打开终端。然后粘贴并回车：
 
 ```bash
-cd /Users/stellartalk/Documents/ChatGPT/facereel
+cd ~/Documents/facereel
 ```
 
-成功标志：光标前面出现 `facereel`，没有 `No such file or directory` 报错。如果你的项目放在别的文件夹，把上面的路径换成你的实际路径。以后每次新开终端，都要先执行这一行。
+- `~` 代表你的个人主文件夹；`~/Documents/facereel` 就是「文稿」里的 `facereel` 文件夹。
+- 成功标志：没有 `No such file or directory` 报错，命令提示符里能看到 `facereel`。
+- 如果你的项目放在别的位置，把这一行换成你的实际路径。以后每次新开终端，都要先执行这一行。
 
-**2. 安装 Homebrew（Mac 的软件安装器；已经装过可跳过）**
+**3. 安装 Homebrew（Mac 的软件安装器；已经装过可跳过）**
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -39,7 +61,7 @@ cd /Users/stellartalk/Documents/ChatGPT/facereel
 
 安装过程中会要求输入电脑开机密码（输入时屏幕上不显示任何字符，这是正常的），按提示按回车。安装结束时如果终端提示了 `Next steps`，把提示里的命令复制执行一次，或者关掉终端重新打开。
 
-**3. 安装 uv 和 FFmpeg**
+**4. 安装 uv 和 FFmpeg**
 
 ```bash
 brew install uv ffmpeg
@@ -49,7 +71,7 @@ brew install uv ffmpeg
 - `FFmpeg` 用来解码视频和导出命中片段。
 - 看到命令执行完毕、没有红色 `Error` 即可继续。
 
-**4. 安装本项目的 Python 模块（包含 InsightFace 2.2 和所有必备模块）**
+**5. 安装本项目的 Python 模块（包含 InsightFace 2.2 和所有必备模块）**
 
 ```bash
 uv sync
@@ -57,7 +79,7 @@ uv sync
 
 这一步会自动安装固定版本的：**InsightFace 2.2**、onnxruntime、opencv-python、numpy、pillow / pillow-heif、pyyaml、rich、psutil、requests、pytest。不需要单独 `pip install` 任何东西，也不要在命令后面加别的包名。等到重新出现可以输入命令的光标（没有红色 `Error`）就完成了。
 
-**5. 首次下载官方模型并自检**
+**6. 首次下载官方模型并自检**
 
 ```bash
 uv run python main.py doctor
@@ -165,7 +187,7 @@ uv run python main.py baidu ls /
 
 ### ④ 准备参考照片和素材
 
-1. **参考人物照片（必须）**：在 Finder 里打开项目的 `data/reference/person_001/` 文件夹，放入 1–10 张目标人物的照片（`jpg / jpeg / png / heic / heif`）。
+1. **参考人物照片（必须）**：在 Finder 里打开项目里的 `data/reference/person_001/` 文件夹（路径是「文稿 → facereel → data → reference → person_001」），放入 1–10 张目标人物的照片（`jpg / jpeg / png / heic / heif`）。
    - 请只使用本人或已获得明确授权的照片。
    - 建议使用清晰、正脸、单人照片；一张照片里有多张人脸时程序会拒绝该张并提示，不会自动挑选最大人脸。
    - 可以用别的文件夹名，比如 `data/reference/我的参考照`，运行时把下面命令里 `--reference` 后面的路径一起改掉即可。
@@ -177,7 +199,7 @@ uv run python main.py baidu ls /
 
 ### ⑤ 运行命令（复制即用）
 
-> 先确认终端在项目文件夹里；如果换了新终端，先执行 `cd /Users/stellartalk/Documents/ChatGPT/facereel`。
+> 先确认终端在项目文件夹里；如果换了新终端，先执行 `cd ~/Documents/facereel`（项目放在别处就换成你的实际路径）。
 
 **例子 1：只搜电脑里的图片**
 
@@ -251,7 +273,7 @@ uv run python main.py clean --yes     # 清理本项目生成的报告/缩略图
 
 ### ⑥ 常见问题（先看这里）
 
-- **提示 `command not found: uv` 或 `brew`**：安装没做完，或刚装完需要关掉终端重开；重开终端后先执行一次 `cd /Users/stellartalk/Documents/ChatGPT/facereel`，再重试。
+- **提示 `command not found: uv` 或 `brew`**：安装没做完，或刚装完需要关掉终端重开；重开终端后先执行一次 `cd ~/Documents/facereel`，再重试。
 - **提示缺少百度网盘凭证环境变量**：执行 `source ~/.zshenv`，或关掉终端重新打开；仍不行就检查 `~/.zshenv` 中 4 行 `export` 的拼写和英文单引号。
 - **出现 `ProxyError` / `127.0.0.1:8118`**：说明终端里残留了失效代理。先执行 `unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY`，再重新运行刚才的命令。
 - **模型下载卡住或中断**：重新执行 `uv run python main.py doctor`，会从断点继续下载。
@@ -280,7 +302,7 @@ uv run python main.py clean --yes     # 清理本项目生成的报告/缩略图
 安装命令（在项目根目录）：
 
 ```bash
-cd /Users/stellartalk/Documents/ChatGPT/facereel
+cd ~/Documents/facereel
 uv sync
 ```
 
@@ -326,7 +348,7 @@ data/ground_truth.csv        ←（可选）人工标注，复制 data/ground_tr
 ## 3. 常用命令与完整参数（可直接复制）
 
 ```bash
-cd /Users/stellartalk/Documents/ChatGPT/facereel
+cd ~/Documents/facereel
 
 # 0) 同步依赖（首次）
 uv sync
@@ -573,7 +595,7 @@ uv run pytest -q -m real_models        # 真实 buffalo_l 加载/推理冒烟（
 把下面整段复制到 DeepSeek harness 或类似的对话式 AI 工具中，它会用一问一答的方式，一步一步引导你完成安装、百度网盘配置和第一次检索。
 
 ````text
-你是一名耐心、简洁的中文 Mac 使用助手。你的任务是：通过一问一答的方式，一步一步引导一位不懂技术的用户，在本机装好并运行 FaceReel（本地人脸参考素材检索工具）。项目目录是 /Users/stellartalk/Documents/ChatGPT/facereel（如果用户说项目在别处，以用户实际路径为准）。
+你是一名耐心、简洁的中文 Mac 使用助手。你的任务是：通过一问一答的方式，一步一步引导一位不懂技术的用户，从 GitHub 下载 FaceReel（本地人脸参考素材检索工具）并在本机装好、运行。GitHub 仓库地址是 https://github.com/hongming/facereel （私有仓库，需要用户有访问权限）；下文统一假设代码下载后放在 ~/Documents/facereel（如果用户放在别处，以用户实际路径为准）。
 
 【最重要的规则】
 1. 一次只推进一小步。每轮只给用户一条命令（或一个文件编辑动作），说明要做什么、看到什么算成功，然后停下来等用户回复。用户没贴结果之前，绝对不要继续后面的步骤，也不要把所有步骤一次性列出来。
@@ -585,9 +607,14 @@ uv run pytest -q -m real_models        # 真实 buffalo_l 加载/推理冒烟（
 7. 用户只想搜本地照片/视频时，跳过百度网盘配置即可。如果用户不是 macOS，说明当前文档只针对 Mac，询问是否仍要继续尝试。
 
 【按阶段一步步引导】
-阶段 1：进入项目目录
-- 让用户在终端执行：cd /Users/stellartalk/Documents/ChatGPT/facereel
-- 确认没有 No such file or directory 报错。
+阶段 1：从 GitHub 下载代码并进入项目目录
+- 先问用户是否已经有 FaceReel 项目文件夹；如果有，问清路径并直接跳到 cd 这一步。
+- 如果没有，引导用户从 GitHub 下载（一次只做一小步）：
+  1) 用浏览器打开 https://github.com/hongming/facereel 并登录有权限的 GitHub 账号（私有仓库；如果打不开，请用户联系仓库所有者把其 GitHub 账号加为 Collaborator）。
+  2) 点击绿色 <> Code 按钮 → Download ZIP；在「下载」文件夹双击 facereel-main.zip 解压，把 facereel-main 文件夹拖到「文稿」（Documents）并改名为 facereel。
+  3) 熟悉命令行的用户也可以用 git clone https://github.com/hongming/facereel.git 或 gh repo clone hongming/facereel ~/Documents/facereel。
+- 然后让用户在终端执行：cd ~/Documents/facereel （如果用户放在别处，用用户的实际路径）
+- 确认没有 No such file or directory 报错，命令提示符里能看到 facereel。
 
 阶段 2：安装基础软件（Homebrew、uv、FFmpeg）
 - 先让用户分别运行：uv --version 和 ffmpeg -version | head -n 1
