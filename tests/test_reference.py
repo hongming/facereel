@@ -14,7 +14,7 @@ from facereel.config import FaceReelConfig, load_config
 from facereel.errors import ReferenceBuildError
 from facereel.face_engine import DetectedFace, normalize_vector
 from facereel.media import init_heic_support, load_image_bgr, scan_media
-from facereel.reference import aggregate_embeddings, register_reference
+from facereel.reference import aggregate_embeddings, register_reference, register_references
 from tests.conftest import FakeEngine, make_face, save_solid_image
 
 
@@ -218,3 +218,48 @@ class TestImageDecoding:
         (tmp_path / "notes.txt").write_text("x")
         names = [p.relative_to(tmp_path).as_posix() for p in scan_media(tmp_path, "images")]
         assert names == ["a.jpg", "sub/B.PNG"]
+
+
+class TestMultiReferenceRegistration:
+    def test_parent_directory_loads_each_person_subdir_sorted(self, tmp_path):
+        root = tmp_path / "ref"
+        save_solid_image(root / "person_b" / "ref.jpg", (210, 200))
+        save_solid_image(root / "person_a" / "ref.jpg", (200, 200))
+        (root / "empty").mkdir(parents=True)
+        (root / "notes.txt").write_text("not a person", encoding="utf-8")
+        engine = _engine_for_mapping({
+            200: [make_face(similarity=1.0)],
+            210: [make_face(similarity=1.0)],
+        })
+        templates = register_references(root, engine, _cfg(tmp_path))
+        assert [t.person_id for t in templates] == ["person_a", "person_b"]
+        assert all(t.usable_count == 1 for t in templates)
+
+    def test_single_person_directory_keeps_person_id(self, tmp_path):
+        ref = tmp_path / "ref" / "person_001"
+        save_solid_image(ref / "one.jpg", (200, 200))
+        engine = _engine_for_mapping({200: [make_face(similarity=1.0)]})
+        templates = register_references(ref, engine, _cfg(tmp_path))
+        assert len(templates) == 1 and templates[0].person_id == "person_001"
+
+    def test_refuses_mixed_direct_images_and_person_subdirs(self, tmp_path):
+        root = tmp_path / "ref"
+        save_solid_image(root / "loose.jpg", (200, 200))
+        save_solid_image(root / "person_a" / "ref.jpg", (201, 200))
+        engine = _engine_for_mapping({
+            200: [make_face(similarity=1.0)],
+            201: [make_face(similarity=1.0)],
+        })
+        with pytest.raises(ReferenceBuildError, match="同时包含图片和人物子目录"):
+            register_references(root, engine, _cfg(tmp_path))
+
+    def test_bad_person_subdir_names_the_failed_person(self, tmp_path):
+        root = tmp_path / "ref"
+        save_solid_image(root / "person_ok" / "ref.jpg", (200, 200))
+        save_solid_image(root / "person_bad" / "group.jpg", (300, 200))
+        engine = _engine_for_mapping({
+            200: [make_face(similarity=1.0)],
+            300: [make_face(similarity=1.0), make_face(bbox=(0, 0, 50, 50), similarity=0.9)],
+        })
+        with pytest.raises(ReferenceBuildError, match="person_bad.*注册失败"):
+            register_references(root, engine, _cfg(tmp_path))

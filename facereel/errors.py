@@ -39,6 +39,10 @@ class FFmpegMissingError(FaceReelError):
     """ffmpeg / ffprobe is not installed or not on PATH."""
 
 
+class LiveError(FaceReelError):
+    """A live video source could not be opened or produced no usable frames."""
+
+
 class InputDirectoryError(FaceReelError):
     """A required input directory is missing or not a directory."""
 

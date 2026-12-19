@@ -135,6 +135,25 @@ class FaceMatch:
         return classify_similarity(self.best_similarity, thresholds)
 
 
+@dataclass
+class TemplateFaceMatch:
+    """Best reference template for one detected face, plus the runner-up margin.
+
+    ``margin`` is ``None`` when only one reference person is registered. With
+    multiple people, a small margin means the face is close to more than one
+    template and should not be labelled as a strong identity match.
+    """
+
+    face_index: int
+    template_index: int
+    person_id: str
+    similarity: float
+    runner_up_index: int | None = None
+    runner_up_person_id: str | None = None
+    runner_up_similarity: float | None = None
+    margin: float | None = None
+
+
 def match_faces(faces: list[Any], template_vector: np.ndarray, thresholds: Thresholds | None = None) -> FaceMatch:
     """Compute cosine similarity for *every* detected face; select the highest for reporting.
 
@@ -160,3 +179,65 @@ def match_faces(faces: list[Any], template_vector: np.ndarray, thresholds: Thres
         similarities=sims, best_index=best_index, best_similarity=float(sims[best_index]),
         match_seconds=match_seconds,
     )
+
+
+def match_faces_to_templates(faces: list[Any], templates: list[Any]) -> list[TemplateFaceMatch]:
+    """Match every detected face against every reference template (1:N cosine).
+
+    Each template must expose ``person_id`` and ``vector``. Returns one result
+    per face (in face order) with the best template and, when more than one
+    template is registered, the runner-up and ``top1 - top2`` margin. Thresholds
+    and ambiguity decisions are left to the caller so the raw scores stay
+    reusable.
+    """
+    if not templates:
+        raise ValueError("at least one reference template is required")
+    template_vectors: list[np.ndarray] = []
+    dim: int | None = None
+    for tpl in templates:
+        vec = np.asarray(tpl.vector, dtype=np.float64).reshape(-1)
+        if vec.size == 0 or not np.all(np.isfinite(vec)):
+            raise ValueError("template contains NaN/Inf or is empty")
+        if dim is None:
+            dim = int(vec.shape[0])
+        elif vec.shape[0] != dim:
+            raise ValueError(f"template embedding dim {vec.shape[0]} does not match {dim}")
+        norm = float(np.linalg.norm(vec))
+        if norm < 1e-12:
+            raise ValueError("cannot match a zero template vector")
+        template_vectors.append(vec / norm)
+    matrix = np.stack(template_vectors, axis=0)
+
+    results: list[TemplateFaceMatch] = []
+    for face_index, face in enumerate(faces):
+        emb = np.asarray(face.embedding, dtype=np.float64).reshape(-1)
+        if emb.size == 0 or not np.all(np.isfinite(emb)):
+            raise ValueError("face embedding contains NaN/Inf or is empty")
+        if emb.shape[0] != dim:
+            raise ValueError(
+                f"face embedding dim {emb.shape[0]} does not match template dim {dim}"
+            )
+        norm = float(np.linalg.norm(emb))
+        if norm < 1e-12:
+            raise ValueError("cannot match a zero face vector")
+        scores = np.clip(matrix @ (emb / norm), -1.0, 1.0)
+        order = np.argsort(-scores, kind="stable")
+        best_idx = int(order[0])
+        second_idx = int(order[1]) if len(order) > 1 else None
+        best_sim = float(scores[best_idx])
+        second_sim = float(scores[second_idx]) if second_idx is not None else None
+        results.append(
+            TemplateFaceMatch(
+                face_index=face_index,
+                template_index=best_idx,
+                person_id=str(templates[best_idx].person_id),
+                similarity=best_sim,
+                runner_up_index=second_idx,
+                runner_up_person_id=(
+                    str(templates[second_idx].person_id) if second_idx is not None else None
+                ),
+                runner_up_similarity=second_sim,
+                margin=(best_sim - second_sim) if second_sim is not None else None,
+            )
+        )
+    return results

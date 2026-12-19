@@ -13,7 +13,7 @@ from .config import FaceReelConfig
 from .errors import InputDirectoryError, MediaDecodeError, ReferenceBuildError
 from .face_engine import FaceEngine, normalize_vector
 from .matcher import cosine_similarity
-from .media import crop_thumbnail_around_face, load_image_bgr, save_jpeg, scan_media
+from .media import IMAGE_EXTENSIONS, crop_thumbnail_around_face, load_image_bgr, save_jpeg, scan_media
 from .progress import NullProgress
 
 MAX_REFERENCE_PHOTOS = 10  # hard MVP cap, independent of the configurable soft limit
@@ -297,3 +297,82 @@ def register_reference(
         skipped_extra=skipped_extra,
         warnings=warnings,
     )
+
+
+def _has_direct_images(directory: Path) -> bool:
+    try:
+        return any(
+            path.is_file()
+            and not path.name.startswith(".")
+            and path.suffix.lower() in IMAGE_EXTENSIONS
+            for path in directory.iterdir()
+        )
+    except OSError:
+        return False
+
+
+def _has_any_images(directory: Path) -> bool:
+    try:
+        return bool(scan_media(directory, "images"))
+    except InputDirectoryError:
+        return False
+
+
+def register_references(
+    reference_path: str | Path,
+    engine: FaceEngine,
+    config: FaceReelConfig,
+    *,
+    progress: NullProgress | None = None,
+) -> list[ReferenceTemplate]:
+    """Register one person from a person directory, or many from a parent directory.
+
+    Two layouts are accepted:
+
+    - ``reference_path`` directly contains images: one person, using the folder
+      name as ``person_id`` (the original single-person behaviour).
+    - ``reference_path`` contains no direct images, but immediate non-hidden
+      subfolders do: each subfolder is registered as one person, with the
+      subfolder name as ``person_id`` (e.g. ``data/reference/person_001`` and
+      ``data/reference/person_002``). Subfolders without images are skipped.
+
+    A folder that has both direct images and image-bearing subfolders is
+    rejected as ambiguous, so different people's photos are never silently
+    merged into one template.
+    """
+    root = Path(reference_path)
+    if not root.exists() or not root.is_dir():
+        raise ReferenceBuildError(f"参考照片目录不存在或不是文件夹: {root}")
+    has_direct = _has_direct_images(root)
+    try:
+        children = sorted(
+            (p for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")),
+            key=lambda p: p.name.lower(),
+        )
+    except OSError as exc:
+        raise ReferenceBuildError(f"无法读取参考照片目录: {root} ({exc})") from exc
+    person_dirs = [p for p in children if _has_any_images(p)]
+
+    if has_direct and person_dirs:
+        names = ", ".join(p.name for p in person_dirs)
+        raise ReferenceBuildError(
+            f"参考目录 {root} 同时包含图片和人物子目录（{names}），无法确定参考结构。\n"
+            "请只保留一种布局：单人照片直接放入该目录；多人时请把每个人的照片分别放入 "
+            "person_001、person_002 等独立子目录，不要把图片直接放在父目录。"
+        )
+    if has_direct:
+        return [register_reference(root, engine, config, progress=progress)]
+    if not person_dirs:
+        # Preserve the established single-person error message and guidance.
+        return [register_reference(root, engine, config, progress=progress)]
+
+    templates: list[ReferenceTemplate] = []
+    for person_dir in person_dirs:
+        try:
+            templates.append(register_reference(person_dir, engine, config, progress=progress))
+        except ReferenceBuildError as exc:
+            raise ReferenceBuildError(
+                f"参考人物子目录 {person_dir.name} 注册失败: {exc}",
+                photos=exc.photos,
+            ) from exc
+    return templates

@@ -138,8 +138,19 @@ def resize_max_dimension(image_bgr: np.ndarray, max_dimension: int) -> np.ndarra
     return cv2.resize(image_bgr, (new_w, new_h), interpolation=cv2.INTER_AREA)
 
 
-def annotate_face(image_bgr: np.ndarray, bbox: Iterable[float], label: str, level: str) -> np.ndarray:
-    """Draw one target face box + label on a copy of the image. Other faces untouched."""
+def annotate_face(
+    image_bgr: np.ndarray,
+    bbox: Iterable[float],
+    label: str,
+    level: str,
+    *,
+    label_top_margin: int = 0,
+) -> np.ndarray:
+    """Draw one target face box + label on a copy of the image. Other faces untouched.
+
+    ``label_top_margin`` keeps the label below a fixed top strip (the live HUD)
+    when the face box reaches the top edge of the frame.
+    """
     img = image_bgr.copy()
     h, w = img.shape[:2]
     x1, y1, x2, y2 = [float(v) for v in bbox]
@@ -156,12 +167,15 @@ def annotate_face(image_bgr: np.ndarray, bbox: Iterable[float], label: str, leve
     (tw, th), baseline = cv2.getTextSize(label, font, font_scale, text_thickness)
     pad = max(4, int(round(6 * font_scale)))
     box_h = th + baseline + 2 * pad
-    # Label above the face box when there is room, otherwise just inside the top.
+    # Label above the face box when there is room, otherwise just inside the top
+    # (but never under ``label_top_margin``, e.g. a live HUD bar).
     lx1 = max(0, min(w - (tw + 2 * pad), x1i))
-    if y1i - box_h - 3 >= 0:
-        ly1 = y1i - box_h - 3
+    margin = max(0, int(label_top_margin))
+    preferred_above = y1i - box_h - 3
+    if preferred_above >= margin:
+        ly1 = preferred_above
     else:
-        ly1 = min(max(0, y1i + 3), max(0, h - box_h))
+        ly1 = min(max(margin, y1i + 3), max(margin, h - box_h))
     ly2 = min(h, ly1 + box_h)
     cv2.rectangle(img, (lx1, ly1), (min(w - 1, lx1 + tw + 2 * pad), ly2), color, -1)
     cv2.putText(

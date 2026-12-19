@@ -20,6 +20,7 @@ from .errors import (
     FFmpegMissingError,
     GroundTruthError,
     InputDirectoryError,
+    LiveError,
     MediaDecodeError,
     ModelError,
     ReferenceBuildError,
@@ -74,6 +75,38 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.add_argument("--strong-match-threshold", type=float, default=None, help="覆盖高相似度阈值（余弦相似度）")
     p_search.add_argument("--output", default=None, help="输出目录（默认读取 config.yaml 的 output.dir）")
     p_search.add_argument("--plain", action="store_true", help="不使用 Rich 进度条，仅输出简单日志")
+
+    # live
+    p_live = sub.add_parser(
+        "live", parents=[common],
+        help="单路实时视频流预览：本机摄像头或 RTSP，多人参考时一帧可画多个框",
+    )
+    p_live.add_argument(
+        "--reference", required=True,
+        help="参考人物照片目录（如 data/reference/person_001），或包含多个 person_* 子目录的父目录（如 data/reference）",
+    )
+    p_live.add_argument(
+        "--source", default="0",
+        help="视频源：本机摄像头编号（默认 0）、avfoundation:N 或 RTSP/视频流 URL",
+    )
+    p_live.add_argument("--camera-fps", type=float, default=30.0, help="摄像头采集帧率（默认 30）")
+    p_live.add_argument("--width", type=int, default=1280, help="分析画面宽度（默认 1280）")
+    p_live.add_argument("--height", type=int, default=720, help="分析画面高度（默认 720）")
+    p_live.add_argument(
+        "--sample-fps", type=float, default=2.0,
+        help="每秒最多分析帧数（默认 2；摄像头实时流按实际到达帧抽样）",
+    )
+    p_live.add_argument("--duration", type=float, default=0.0, help="运行秒数；0 表示直到按 q 或 Ctrl+C")
+    p_live.add_argument("--no-show", action="store_true", help="不打开预览窗口（仍可保存命中截图）")
+    p_live.add_argument("--output", default=None, help="命中截图目录（默认 output/live）")
+    p_live.add_argument("--no-save", action="store_true", help="不保存命中截图")
+    p_live.add_argument("--max-snapshots", type=int, default=5, help="最多保存多少张带时间戳的命中截图（默认 5）")
+    p_live.add_argument("--candidate-threshold", type=float, default=None, help="覆盖候选阈值（余弦相似度）")
+    p_live.add_argument("--strong-match-threshold", type=float, default=None, help="覆盖高相似度阈值（余弦相似度）")
+    p_live.add_argument(
+        "--match-margin", type=float, default=0.05,
+        help="多人匹配时最高分与第二人分数的最小差值；低于该值标为待复核（默认 0.05）",
+    )
 
     # benchmark
     p_bench = sub.add_parser("benchmark", parents=[common], help="测量实际处理性能并写入 benchmark.json")
@@ -148,6 +181,8 @@ def _exit_code(exc: BaseException) -> int:
         return 4
     if isinstance(exc, BaiduError):
         return 5
+    if isinstance(exc, LiveError):
+        return 2
     if isinstance(exc, (ConfigError, ReferenceBuildError, InputDirectoryError, GroundTruthError, EvaluationError)):
         return 2
     return 1
@@ -180,6 +215,8 @@ def _print_exception(console: Any, exc: BaseException) -> int:
         title = "百度网盘错误"
     elif isinstance(exc, FFmpegMissingError):
         title = "FFmpeg 不可用"
+    elif isinstance(exc, LiveError):
+        title = "实时视频流错误"
     elif isinstance(exc, (ConfigError, GroundTruthError, EvaluationError)):
         title = "配置或输入错误"
     elif isinstance(exc, MediaDecodeError):
@@ -243,6 +280,83 @@ def _cmd_doctor(args: argparse.Namespace, console: Any) -> int:
     else:
         console.print("[bold red]✗ 环境检查未通过，请先处理上面的失败项。[/bold red]")
     return 0 if result["ok"] else 1
+
+
+# --------------------------------------------------------------------------- #
+# live
+# --------------------------------------------------------------------------- #
+def _cmd_live(args: argparse.Namespace, console: Any) -> int:
+    from rich.panel import Panel
+    from rich.table import Table
+    from rich import box
+
+    from .live import run_live
+
+    config = load_config(args.config)
+    if args.duration < 0:
+        console.print("[red]--duration 不能为负数（0 表示一直运行到按 q 或 Ctrl+C）。[/red]")
+        return 2
+    if args.max_snapshots < 0:
+        console.print("[red]--max-snapshots 不能为负数。[/red]")
+        return 2
+    if not (0.0 <= args.match_margin <= 2.0):
+        console.print("[red]--match-margin 必须在 0 到 2 之间（余弦相似度差值）。[/red]")
+        return 2
+    stats = run_live(
+        reference_dir=args.reference,
+        source=args.source,
+        config=config,
+        width=args.width,
+        height=args.height,
+        sample_fps=args.sample_fps,
+        camera_fps=args.camera_fps,
+        duration=(args.duration if args.duration > 0 else None),
+        show=not args.no_show,
+        output_dir=args.output,
+        save_snapshots=not args.no_save,
+        max_snapshots=args.max_snapshots,
+        candidate_threshold=args.candidate_threshold,
+        strong_match_threshold=args.strong_match_threshold,
+        match_margin=args.match_margin,
+        log=lambda msg: console.print(f"[cyan]{_esc(msg)}[/cyan]"),
+    )
+    table = Table(box=box.SIMPLE, show_header=False, pad_edge=False)
+    table.add_column("项目", style="dim", no_wrap=True)
+    table.add_column("结果", overflow="fold")
+    people = stats.person_ids or [stats.person_id]
+    people_label = "、".join(_esc(pid) for pid in people)
+    if len(people) > 1:
+        people_label += f"（{len(people)} 人）"
+    table.add_row("参考人物", f"[bold]{people_label}[/bold]")
+    table.add_row("模型", f"{_esc(stats.model_name)} · {_esc(stats.provider)}")
+    table.add_row(
+        "阈值",
+        f"candidate={stats.thresholds['candidate_threshold']:.2f} · strong={stats.thresholds['strong_match_threshold']:.2f}"
+        f" · margin={stats.thresholds.get('match_margin', 0.05):.2f}",
+    )
+    table.add_row(
+        "实时统计",
+        f"处理 {stats.frames} 帧 · 检出人脸 {stats.faces_total} · 命中帧 {stats.hit_frames}"
+        f"（高相似 {stats.strong_frames} / 待复核 {stats.review_frames}）· 命中框 {stats.hit_faces}"
+        f"（高 {stats.strong_faces} / 复核 {stats.review_faces} / 歧义 {stats.ambiguous_faces}）"
+        f"· 平均 {stats.fps:.2f} 帧/s",
+    )
+    best = "—" if stats.best_similarity is None else f"{stats.best_similarity:.3f}"
+    table.add_row("最高相似度", best)
+    if len(people) > 1:
+        for pid in people:
+            ps = stats.per_person[pid]
+            p_best = "—" if ps.best_similarity is None else f"{ps.best_similarity:.3f}"
+            table.add_row(
+                f"人物 {_esc(pid)}",
+                f"命中框 {ps.hit_faces}（高 {ps.strong_faces} / 复核 {ps.review_faces} / "
+                f"歧义 {ps.ambiguous_faces}）· 最高 {p_best}",
+            )
+    table.add_row("运行时长", f"{stats.duration_seconds:.1f} 秒")
+    if stats.snapshots:
+        table.add_row("命中截图", _esc(stats.snapshots[-1]))
+    console.print(Panel(table, title="[bold green]✓ live 运行结束[/bold green]", border_style="green", expand=False))
+    return 0
 
 
 # --------------------------------------------------------------------------- #
@@ -744,6 +858,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "evaluate": _cmd_evaluate,
         "clean": _cmd_clean,
         "baidu": _cmd_baidu,
+        "live": _cmd_live,
     }
     try:
         return int(handlers[args.command](args, console) or 0)

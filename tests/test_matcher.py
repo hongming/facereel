@@ -20,6 +20,7 @@ from facereel.matcher import (
     cosine_similarity,
     ensure_compatible,
     match_faces,
+    match_faces_to_templates,
     thresholds_for_model,
     validate_thresholds,
 )
@@ -185,3 +186,34 @@ class TestAggregation:
         assert "vector" not in pub
         assert "vector" not in repr(tpl)
         assert thumb.exists()
+
+
+class TestMultiTemplateMatching:
+    def test_ranks_all_templates_and_reports_margin(self):
+        b_vec = normalize_vector([0.5, math.sqrt(0.75), 0.0, 0.0])
+        templates = [
+            SimpleNamespace(person_id="alice", vector=vec_with_similarity(1.0)),
+            SimpleNamespace(person_id="bob", vector=b_vec),
+        ]
+        face_a = make_face(bbox=(0, 0, 50, 50), similarity=1.0)
+        face_b = make_face(bbox=(60, 0, 110, 50), similarity=0.2)
+        matches = match_faces_to_templates([face_a, face_b], templates)
+        assert [m.person_id for m in matches] == ["alice", "bob"]
+        assert [m.face_index for m in matches] == [0, 1]
+        assert matches[0].similarity == pytest.approx(1.0)
+        assert matches[0].runner_up_person_id == "bob"
+        assert matches[0].runner_up_similarity == pytest.approx(0.5)
+        assert matches[0].margin == pytest.approx(0.5)
+        expected_b = 0.5 * 0.2 + math.sqrt(0.75) * math.sqrt(1.0 - 0.04)
+        assert matches[1].similarity == pytest.approx(expected_b)
+        assert matches[1].runner_up_person_id == "alice"
+        assert matches[1].margin == pytest.approx(expected_b - 0.2)
+
+    def test_single_template_has_no_margin_and_empty_is_rejected(self):
+        tpl = SimpleNamespace(person_id="only", vector=vec_with_similarity(1.0))
+        match = match_faces_to_templates([make_face(similarity=0.8)], [tpl])[0]
+        assert match.person_id == "only"
+        assert match.margin is None and match.runner_up_similarity is None
+        assert match_faces_to_templates([], [tpl]) == []
+        with pytest.raises(ValueError):
+            match_faces_to_templates([make_face()], [])
