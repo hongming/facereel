@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="FaceReel 快速上手：Mac 非技术用户从 GitHub 下载、安装环境、本地试跑，到可选百度网盘授权与检索。">
+<meta name="description" content="FaceReel 快速上手：Mac 非技术用户从 GitHub 下载、安装环境、本地试跑，到可选实时流多人多框与百度网盘授权检索。">
 <title>FaceReel 快速上手</title>
 <style>:root {
   --bg: #f3f5f8;
@@ -259,6 +259,7 @@ details.faq-item .codeblock { margin-bottom: 4px; }
       <span class="pill">100% 本地推理</span>
       <span class="pill">参考照不上传</span>
       <span class="pill">原素材只读不改</span>
+      <span class="pill">实时流多人框：可选</span>
       <span class="pill pill-optional">百度网盘：可选</span>
     </div>
   </div>
@@ -273,6 +274,7 @@ details.faq-item .codeblock { margin-bottom: 4px; }
     <a href="#step2"><span>2</span>安装环境</a>
     <a href="#step3"><span>3</span>确认装好</a>
     <a href="#step4"><span>4</span>本地先跑</a>
+    <a href="#live"><span>+</span>实时流多人框（可选）</a>
     <a href="#baidu"><span>+</span>百度网盘（可选）</a>
     <a href="#faq"><span>?</span>常见问题</a>
     <a href="#prompt"><span>AI</span>引导提示词</a>
@@ -361,7 +363,59 @@ git clone https://github.com/hongming/facereel.git
   </details>
   <div class="callout note"><strong>说明</strong><span>余弦相似度只是候选排序依据，<strong>不是身份概率</strong>；默认阈值 0.35 / 0.50 是实验参数，命中结果请人工复核，不代表已验证的准确率。</span></div>
   <label class="step-check"><input type="checkbox" data-progress="step4"><span>我已经看到本地版报告</span></label>
-  <div class="done-banner" id="local-done"><strong>本地版到这里就完成了。</strong> 只搜本机素材的话，可以不用往下看了；想搜百度网盘再继续。</div>
+  <div class="done-banner" id="local-done"><strong>本地版到这里就完成了。</strong> 只搜本机素材的话，可以不用往下看了；想试实时摄像头多人框或搜百度网盘再继续。</div>
+</section>
+
+<section class="step optional" id="live">
+  <div class="step-head"><span class="step-num optional-num">+</span><div><h2>可选：实时摄像头 / 视频流（多人多框） <span class="pill pill-optional">multi-person-live 分支</span></h2><p class="step-sub">本机摄像头或 RTSP · 每张脸匹配所有参考人物 · 一帧可画多个框</p></div></div>
+  <p>本页所在的 <code class="inline">multi-person-live</code> 分支增加了实时预览；之前的 <code class="inline">main</code> 分支仍是单人检索版。实时流只在本机分析并标记已注册的参考人物，画面不上传；只画、只保存命中的目标脸，不裁剪保存无关人脸。<strong>当前多人多框只用于 <code class="inline">live</code> 实时预览；本地和百度 <code class="inline">search</code> 仍按单个参考目录运行。</strong></p>
+  <details class="more">
+    <summary>还没有多人分支代码？</summary>
+    <p class="hint">已有仓库就切换到该分支；如果还没克隆，用下面第二行重新克隆。也可以在 GitHub 页面左上角分支下拉框选择 <code class="inline">multi-person-live</code> 后再点 <code class="inline">&lt;&gt; Code → Download ZIP</code>，解压后文件夹名通常是 <code class="inline">facereel-multi-person-live</code>，改名为 <code class="inline">facereel</code> 即可。</p>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 切到多人实时流分支</span><button class="copy-btn" type="button">复制</button></div><pre><code>cd ~/Documents/facereel
+git switch multi-person-live
+# 如果还没有克隆仓库：
+git clone -b multi-person-live https://github.com/hongming/facereel.git ~/Documents/facereel</code></pre></div>
+  </details>
+  <h3>1. 放参考人物照片</h3>
+  <p>多人时<strong>一个人一个子文件夹</strong>，文件夹名会显示在画面标签上：</p>
+<div class="codeblock"><div class="codebar"><span class="code-label">参考目录结构（data/reference/）</span><button class="copy-btn" type="button">复制</button></div><pre><code>data/reference/
+├── person_001/   人物 A 的 1–10 张清晰单人照
+└── person_002/   人物 B 的 1–10 张清晰单人照</code></pre></div>
+  <ul class="bullets">
+    <li>每个子目录放 <strong>1–10 张</strong>该人物的清晰照片，每张仍需只有一张人脸；只放本人或已获授权的照片。一张里有多张人脸会被拒绝并提示。</li>
+    <li>不要把图片直接放在 <code class="inline">data/reference/</code> 又同时放人物子目录（程序会报错，避免把不同人混成一个模板）。</li>
+    <li>只测一个人时，继续用 <code class="inline">data/reference/person_001</code>，或父目录 <code class="inline">data/reference</code> 都可以。</li>
+  </ul>
+  <h3>2. 打开摄像头，运行实时流</h3>
+  <p>在终端执行（默认 <code class="inline">--source 0</code> 是本机摄像头；按 <kbd>q</kbd> 或 <kbd>Esc</kbd> 结束，终端里也可按 <kbd>Control</kbd> + <kbd>C</kbd>）：</p>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 单人参考实时流</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py live --reference data/reference/person_001 --source 0</code></pre></div>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 多人参考实时流（自动加载 data/reference 下所有 person_*）</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py live --reference data/reference --source 0</code></pre></div>
+  <h3>3. 标签怎么读</h3>
+  <div class="table-wrap">
+    <table class="check-table">
+      <thead><tr><th>画框 / 标签</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td>绿色 <code class="inline">person_001 0.82 STRONG</code></td><td>与该人物的模板相似度 ≥ 高相似阈值（默认 0.50）</td></tr>
+        <tr><td>琥珀色 <code class="inline">person_002 0.43 REVIEW</code></td><td>候选 / 待人工复核（默认 0.35–0.50）</td></tr>
+        <tr><td>琥珀色 <code class="inline">person_002? 0.78 REVIEW</code></td><td>与第一名、第二名人物的分数差小于 <code class="inline">--match-margin</code>（默认 0.05），判定为歧义，不强行贴高相似标签</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="bullets">
+    <li>每张脸都会和所有参考人物比对，只画匹配度最高的那个人；同一帧有多张脸就画多个框，每张脸最多一个标签。</li>
+    <li>想调歧义判定松紧：加 <code class="inline">--match-margin 0.08</code> 更保守，<code class="inline">0.02</code> 更宽松。</li>
+    <li>默认每秒采样 2 帧（<code class="inline">--sample-fps 2</code>）；人物多或画面复杂时，终端里的「平均帧/s」会下降。</li>
+  </ul>
+  <div class="callout ok"><strong>成功标志</strong><span>弹出窗口能看到实时画面和顶部 HUD；命中时出现绿色/琥珀色框、人物编号和分数。命中截图保存在 <code class="inline">output/live/latest_hit.jpg</code>，并另存最多 5 张带时间戳的 <code class="inline">hit_*.jpg</code>。</span></div>
+  <div class="callout warn"><strong>摄像头权限</strong><span>首次使用若提示无法读取或没有画面：打开「系统设置 → 隐私与安全性 → 摄像头」，允许运行本命令的终端（Terminal / iTerm），然后重开终端再试。查看摄像头编号可执行 <code class="inline">ffmpeg -f avfoundation -list_devices true -i &quot;&quot;</code>，内置摄像头通常是 <code class="inline">0</code>。</span></div>
+  <details class="more">
+    <summary>无窗口测试、RTSP 网络流与更多参数</summary>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · 不弹窗跑 10 秒看统计</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py live --reference data/reference --source 0 --duration 10 --no-show</code></pre></div>
+<div class="codeblock"><div class="codebar"><span class="code-label">终端 · RTSP 网络流（把地址换成你的）</span><button class="copy-btn" type="button">复制</button></div><pre><code>uv run python main.py live --reference data/reference --source &quot;rtsp://user:pass@192.168.1.10:554/stream1&quot;</code></pre></div>
+    <p class="hint"><code class="inline">--no-save</code> 不保存截图；<code class="inline">--max-snapshots 10</code> 调整带时间戳截图上限；<code class="inline">--output 目录</code> 换截图保存位置；<code class="inline">--width / --height</code> 改分析画面尺寸（默认 1280×720）。</p>
+  </details>
+  <div class="callout note"><strong>说明</strong><span>阈值和 <code class="inline">--match-margin</code> 都是实验参数，余弦相似度<strong>不是身份概率</strong>；多人场景请人工复核，尤其是 <code class="inline">REVIEW</code> 或带 <code class="inline">?</code> 的标签。</span></div>
 </section>
 
 <section class="step optional" id="baidu">
@@ -421,6 +475,8 @@ uv run python main.py baidu ls /</code></pre></div>
   <details class="faq-item"><summary>模型下载卡住或中断</summary><p>重新执行 <code class="inline">uv run python main.py doctor</code>，会从断点续传。</p></details>
   <details class="faq-item"><summary>报告打开后几乎是空白</summary><p>请用 Chrome 或 Safari 完整浏览器重新打开 <code class="inline">output/reports/index.html</code>，不要在编辑器或聊天软件的预览面板里看。</p></details>
   <details class="faq-item"><summary>参考照片被拒绝</summary><p>按终端提示处理：参考照需要单人脸、清晰、不严重模糊；至少要有 1 张可用参考照。</p></details>
+  <details class="faq-item"><summary>实时摄像头打不开或没有画面</summary><p>先到「系统设置 → 隐私与安全性 → 摄像头」允许运行命令的终端（Terminal / iTerm），重开终端再试；再用 <code class="inline">ffmpeg -f avfoundation -list_devices true -i &quot;&quot;</code> 查看摄像头编号（内置通常是 <code class="inline">0</code>）。也可以先用 <code class="inline">--duration 10 --no-show</code> 看终端统计，确认不是权限问题。</p></details>
+  <details class="faq-item"><summary>多人实时流出现带 ? 的 REVIEW 标签</summary><p>说明这张脸与两个参考人物的分数太接近（差值小于 <code class="inline">--match-margin</code>，默认 0.05），程序故意不强行认定身份。加 <code class="inline">--match-margin 0.08</code> 会更保守；每个人的参考照请保持清晰、单人、同一人。</p></details>
 </section>
 
 <section class="step prompt-card" id="prompt">

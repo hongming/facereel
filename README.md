@@ -7,6 +7,8 @@ FaceReel 是一个**完全本地运行**的离线工具：你提供 1–10 张�
 - 许可与准确率：InsightFace 代码 MIT；预训练模型仅限非商业研究用途。余弦相似度**不是身份概率**，默认阈值（0.35 / 0.50）是实验参数，不是已验证的准确率标准。
 
 > **网页版快速上手**：双击打开 [quickstart.html](quickstart.html)（可一键复制命令、勾选进度）。完整技术细节见 [docs/reference.md](docs/reference.md)。
+>
+> **分支说明**：本页对应 `multi-person-live` 分支，新增了实时摄像头/视频流的多人多框预览（见下文「可选：实时摄像头 / 视频流」）。`main` 分支是之前的单人检索版。
 
 ---
 
@@ -85,7 +87,62 @@ open output/reports/index.html
 uv run python main.py search --reference data/reference/person_001 --videos data/videos --sample-fps 2
 ```
 
-本地版玩顺了，想搜百度网盘再看下一节；只搜本地到这里就完成。
+本地版玩顺了，想试实时摄像头多人框或搜百度网盘再看下一节；只搜本地到这里就完成。
+
+---
+
+## 可选：实时摄像头 / 视频流（多人多框）
+
+> 对应 `multi-person-live` 分支。仅在本机分析并标记已注册的参考人物，画面不上传；只画/保存命中的目标脸，不裁剪保存无关人脸。**当前多人多框用在 `live` 实时预览；本地和百度 `search` 仍按单个参考目录运行。**
+
+**参考目录怎么放**：一个人一个子目录，目录名就是画面标签上的名字（1–10 张单人清晰照；只放本人或已获授权的照片）：
+
+```text
+data/reference/
+├── person_001/   人物 A 的 1–10 张照片
+└── person_002/   人物 B 的 1–10 张照片
+```
+
+- 每个子目录仍要求每张照片只有一张清晰人脸；多脸照片会被拒绝并提示。
+- 不要把图片直接放在 `data/reference/` 又同时放人物子目录（程序会报错，避免把不同人混成一个模板）。
+- 只测一个人时，直接指向 `data/reference/person_001` 或父目录 `data/reference` 都可以。
+
+**运行实时流**（`--source` 默认 `0` 是本机摄像头；按 `q` 或 `Esc` 结束，终端里也可 `Ctrl+C`）：
+
+```bash
+# 单人参考
+uv run python main.py live --reference data/reference/person_001 --source 0
+
+# 多人参考：自动加载 data/reference 下所有 person_* 子目录
+uv run python main.py live --reference data/reference --source 0
+```
+
+**标签怎么读**：
+
+| 画框/标签 | 含义 |
+|---|---|
+| 绿色 `person_001 0.82 STRONG` | 与 `person_001` 模板的相似度 ≥ 高相似阈值（默认 0.50） |
+| 琥珀色 `person_002 0.43 REVIEW` | 候选/待人工复核（默认 0.35–0.50） |
+| 琥珀色 `person_002? 0.78 REVIEW` | 与第一名、第二名人物的分数差小于 `--match-margin`（默认 0.05），判定为歧义，不强行标成高相似 |
+
+- 每张脸都会和所有参考人物比对，只画匹配度最高的那个人；同一帧有多张脸就画多个框，每张脸最多一个标签。
+- 想看更保守/更宽松的歧义判定，可加 `--match-margin 0.08`（更保守）或 `0.02`（更宽松）。
+- 默认每秒采样 2 帧（`--sample-fps 2`，可调）；命中截图保存在 `output/live/latest_hit.jpg`，另保存最多 5 张带时间戳的 `hit_*.jpg`（`--no-save` 可关闭保存，`--max-snapshots` 调数量）。
+- 不弹窗、只跑 10 秒看统计：
+
+```bash
+uv run python main.py live --reference data/reference --source 0 --duration 10 --no-show
+```
+
+- 也可以接 RTSP 网络流（把地址换成你的）：
+
+```bash
+uv run python main.py live --reference data/reference --source "rtsp://user:pass@192.168.1.10:554/stream1"
+```
+
+- 首次在 Mac 上用摄像头，若提示无法读取/没有画面：到「系统设置 → 隐私与安全性 → 摄像头」允许运行命令的终端（Terminal / iTerm），重开终端再试。查看摄像头编号：`ffmpeg -f avfoundation -list_devices true -i ""`，内置摄像头通常是 `0`。
+
+> 阈值与 `--match-margin` 都是实验参数，相似度不是身份概率；多人场景请人工复核，尤其是 `REVIEW` 或带 `?` 的标签。
 
 ---
 
@@ -153,6 +210,8 @@ uv run python main.py doctor          # 环境自检
 uv run python main.py search --reference data/reference/person_001 --images data/images
 uv run python main.py search --reference data/reference/person_001 --videos data/videos --sample-fps 2
 uv run python main.py search --reference data/reference/person_001 --images data/images --videos data/videos --sample-fps 2 --export-clips
+uv run python main.py live --reference data/reference --source 0          # 实时流（多人参考自动多框）
+uv run python main.py live --reference data/reference --source 0 --duration 10 --no-show  # 无窗口跑 10 秒
 uv run python main.py baidu status    # 查看百度授权状态
 uv run python main.py clean --yes     # 清理本项目生成的报告/缩略图/片段（不碰原素材）
 ```
@@ -164,6 +223,8 @@ uv run python main.py clean --yes     # 清理本项目生成的报告/缩略图
 - **出现 `ProxyError` / `127.0.0.1:8118`**：先执行 `unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY`，再重跑命令。
 - **模型下载中断**：重跑 `uv run python main.py doctor`，会断点续传。
 - **报告看起来几乎空白**：用 Chrome/Safari 完整浏览器打开 `output/reports/index.html`。
+- **实时摄像头打不开或没有画面**：到「系统设置 → 隐私与安全性 → 摄像头」允许运行命令的终端（Terminal / iTerm），重开终端重试；用 `ffmpeg -f avfoundation -list_devices true -i ""` 查看摄像头编号（内置通常是 `0`）。先用 `--duration 10 --no-show` 看终端统计，确认不是权限问题。
+- **多人实时流出现带 `?` 的 `REVIEW` 标签**：说明这张脸与两个参考人物的分数太接近（差值小于 `--match-margin`，默认 0.05），程序故意不强行认定；增加 `--match-margin 0.08` 会更保守。每个人的参考照请保持清晰、单人、同一人。
 - 更多问题与限制见 [docs/reference.md](docs/reference.md)。
 
 ## 实测结果（2026-12-18，仅供参考）
